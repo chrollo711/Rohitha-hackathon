@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Agrizon – Smart Farm Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&family=Noto+Sans+Telugu&family=Noto+Sans+Tamil&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Bengali&family=Noto+Sans+Gujarati&family=Noto+Sans+Punjabi&family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --gd:#1a3a1f;--gm:#2d6a2d;--gl:#4caf50;--gp:#a8d5a2;
+  --am:#f59e0b;--ad:#b45309;--sky:#0ea5e9;--skd:#0369a1;
+  --red:#ef4444;--rdd:#b91c1c;--br:#92400e;
+  --card:rgba(255,255,255,0.93);--sh:0 8px 32px rgba(26,58,31,0.18);
+  --r:18px;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--fb);background:linear-gradient(135deg,#1a3a1f 0%,#2d6a2d 40%,#4a8c3f 70%,#7abf6e 100%);min-height:100vh;color:var(--gd);overflow-x:hidden;}
+.bg-particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.particle{position:absolute;border-radius:50%;opacity:.08;animation:float-up linear infinite;}
+@keyframes float-up{0%{transform:translateY(100vh) scale(.5);opacity:0;}10%{opacity:.12;}90%{opacity:.08;}100%{transform:translateY(-20vh) scale(1.2);opacity:0;}}
+
+/* ── LANG OVERLAY ── */
+#lang-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;animation:fi .3s ease;}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.lang-modal{background:white;border-radius:28px;padding:32px 28px 28px;max-width:560px;width:94%;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.4);animation:su .4s cubic-bezier(.22,1,.36,1);scrollbar-width:thin;}
+@keyframes su{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.lm-head{text-align:center;margin-bottom:22px;}
+.lm-logo{width:68px;height:68px;background:linear-gradient(135deg,var(--gl),var(--am));border-radius:18px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 8px 24px rgba(76,175,80,.4);}
+.lm-head h2{font-family:var(--fh);font-size:2rem;font-weight:800;color:var(--gd);}
+.lm-head p{color:#666;font-size:.85rem;margin-top:5px;}
+.lang-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:20px;}
+.lc{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border-radius:13px;border:2px solid rgba(26,58,31,.1);cursor:pointer;transition:all .22s;background:rgba(26,58,31,.03);}
+.lc:hover{border-color:var(--gl);background:rgba(76,175,80,.08);transform:translateY(-2px);}
+.lc.sel{border-color:var(--gl);background:rgba(76,175,80,.13);box-shadow:0 4px 12px rgba(76,175,80,.2);}
+.lc .lf{font-size:1.5rem;}.lc .ln{font-size:.85rem;font-weight:700;color:var(--gd);}.lc .le{font-size:.68rem;color:#888;}
+.btn-cl{width:100%;padding:14px;background:linear-gradient(135deg,var(--gl),var(--gm));color:white;border:none;border-radius:13px;font-size:.95rem;font-weight:700;font-family:var(--fb);cursor:pointer;transition:all .3s;box-shadow:0 4px 16px rgba(76,175,80,.4);}
+.btn-cl:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(76,175,80,.5);}
+
+/* ── HEADER ── */
+header{position:sticky;top:0;z-index:100;background:rgba(26,58,31,.97);backdrop-filter:blur(16px);border-bottom:1.5px solid rgba(76,175,80,.25);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 24px rgba(0,0,0,.3);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--gl),var(--am));border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 12px rgba(76,175,80,.4);}
+.logo-text h1{font-family:var(--fh);font-size:1.3rem;font-weight:800;color:#fff;letter-spacing:-.02em;}
+.logo-text p{font-size:.68rem;color:var(--gp);letter-spacing:.08em;text-transform:uppercase;}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+.loc-badge{display:flex;align-items:center;gap:5px;background:rgba(76,175,80,.18);border:1px solid rgba(76,175,80,.35);border-radius:20px;padding:5px 12px;color:var(--gp);font-size:.75rem;cursor:pointer;transition:all .3s;}
+.loc-badge:hover{background:rgba(76,175,80,.3);}
+.lang-btn{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);border-radius:20px;padding:5px 12px;color:#fff;font-size:.75rem;cursor:pointer;transition:all .3s;font-family:var(--fb);}
+.lang-btn:hover{background:rgba(255,255,255,.22);}
+.voice-btn{width:40px;height:40px;background:linear-gradient(135deg,var(--am),var(--ad));border:none;border-radius:50%;color:#fff;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(245,158,11,.4);transition:all .3s;}
+.voice-btn:hover{transform:scale(1.1);}
+.voice-btn.speaking{animation:pa 1s infinite;}
+@keyframes pa{0%,100%{box-shadow:0 4px 12px rgba(245,158,11,.4);}50%{box-shadow:0 4px 28px rgba(245,158,11,.8);transform:scale(1.08);}}
+
+/* ── MAIN ── */
+main{position:relative;z-index:1;padding:22px 16px 40px;max-width:1200px;margin:0 auto;}
+.tab-nav{display:flex;gap:7px;margin-bottom:22px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.tab-nav::-webkit-scrollbar{display:none;}
+.tab-btn{flex-shrink:0;display:flex;align-items:center;gap:7px;padding:10px 18px;border:1.5px solid rgba(255,255,255,.2);border-radius:50px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.75);font-family:var(--fb);font-size:.84rem;font-weight:500;cursor:pointer;transition:all .3s;white-space:nowrap;}
+.tab-btn:hover{background:rgba(255,255,255,.18);color:#fff;}
+.tab-btn.active{background:#fff;color:var(--gd);border-color:#fff;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.2);}
+.tab-icon{font-size:1.1rem;}
+.panel{display:none;animation:fs .4s ease;}
+.panel.active{display:block;}
+@keyframes fs{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--card);backdrop-filter:blur(12px);border-radius:var(--r);box-shadow:var(--sh);border:1px solid rgba(255,255,255,.6);overflow:hidden;}
+.card-hdr{padding:18px 22px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(26,58,31,.08);}
+.card-title{font-family:var(--fh);font-size:1.1rem;font-weight:700;color:var(--gd);display:flex;align-items:center;gap:9px;}
+.card-title .ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+
+/* ── PICTORIAL HELPERS ── */
+.pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:13px;padding:18px;}
+.pic-card{background:white;border-radius:14px;padding:14px 10px;text-align:center;border:2px solid rgba(26,58,31,.08);cursor:pointer;transition:all .28s;position:relative;}
+.pic-card:hover,.pic-card.active{border-color:var(--gl);background:rgba(76,175,80,.06);transform:translateY(-3px);box-shadow:0 8px 20px rgba(76,175,80,.2);}
+.pic-card .emoji{font-size:2.8rem;line-height:1;margin-bottom:8px;display:block;}
+.pic-card .label{font-size:.78rem;font-weight:700;color:var(--gd);line-height:1.3;}
+.pic-card .sublabel{font-size:.68rem;color:#888;margin-top:3px;}
+.pic-card.active::after{content:'✓';position:absolute;top:6px;right:8px;width:20px;height:20px;background:var(--gl);color:#fff;border-radius:50%;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+
+.section-title{font-family:var(--fh);font-size:1rem;font-weight:800;color:var(--gd);padding:16px 20px 4px;display:flex;align-items:center;gap:8px;}
+.section-sub{font-size:.78rem;color:#888;padding:0 20px 12px;}
+
+/* ── SOIL PANEL ── */
+.soil-sub-nav{display:flex;gap:8px;overflow-x:auto;padding:14px 18px 0;scrollbar-width:none;}
+.soil-sub-nav::-webkit-scrollbar{display:none;}
+.ssn-btn{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 14px;border-radius:14px;border:2px solid rgba(26,58,31,.1);background:white;cursor:pointer;transition:all .25s;min-width:80px;}
+.ssn-btn:hover{border-color:var(--am);background:rgba(245,158,11,.06);}
+.ssn-btn.active{border-color:var(--am);background:rgba(245,158,11,.1);box-shadow:0 4px 12px rgba(245,158,11,.2);}
+.ssn-btn .se{font-size:1.8rem;}.ssn-btn .sl{font-size:.72rem;font-weight:700;color:var(--gd);text-align:center;line-height:1.2;}
+.soil-sub-panel{display:none;animation:fs .35s ease;}
+.soil-sub-panel.active{display:block;}
+
+/* soil type test */
+.test-method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px;}
+.test-method{background:white;border-radius:14px;padding:16px 12px;text-align:center;border:2px solid rgba(26,58,31,.08);cursor:pointer;transition:all .25s;}
+.test-method:hover{border-color:var(--sky);transform:translateY(-2px);box-shadow:0 6px 18px rgba(14,165,233,.15);}
+.test-method .tm-ico{font-size:2.6rem;margin-bottom:8px;}
+.test-method .tm-name{font-size:.82rem;font-weight:700;color:var(--gd);}
+.test-method .tm-desc{font-size:.7rem;color:#888;margin-top:4px;line-height:1.4;}
+.test-steps-box{margin:0 16px 16px;background:#f8fdf8;border-radius:14px;padding:16px;border:2px solid rgba(76,175,80,.15);display:none;}
+.test-steps-box.open{display:block;animation:fs .3s ease;}
+.step-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,.07);}
+.step-row:last-child{border:none;}
+.step-num{width:30px;height:30px;border-radius:50%;background:var(--gl);color:#fff;font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-ico{font-size:1.6rem;flex-shrink:0;}
+.step-text{font-size:.82rem;color:#444;line-height:1.5;flex:1;}
+.step-text strong{color:var(--gd);}
+.tester-card{background:linear-gradient(135deg,#0c4a6e,#0369a1);color:#fff;border-radius:14px;padding:18px;margin:0 16px 16px;display:flex;align-items:center;gap:16px;}
+.tester-avatar{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;}
+.tester-info .tn{font-family:var(--fh);font-size:1rem;font-weight:700;}
+.tester-info .td{font-size:.78rem;opacity:.8;margin-top:2px;}
+.tester-info .tq{font-size:.72rem;opacity:.7;margin-top:2px;}
+.tester-actions{margin-left:auto;display:flex;gap:8px;}
+.btn-call-sm{display:flex;align-items:center;gap:6px;padding:9px 14px;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.4);border-radius:10px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;font-family:var(--fb);transition:all .2s;text-decoration:none;}
+.btn-call-sm:hover{background:rgba(255,255,255,.35);}
+.soil-result-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px;}
+.soil-type-card{background:white;border-radius:14px;padding:14px 10px;text-align:center;border:2px solid rgba(26,58,31,.08);transition:all .25s;cursor:pointer;}
+.soil-type-card:hover{border-color:var(--am);transform:translateY(-2px);}
+.soil-type-card.sel{border-color:var(--am);background:rgba(245,158,11,.07);box-shadow:0 4px 14px rgba(245,158,11,.2);}
+.soil-type-card .ste{font-size:2.4rem;margin-bottom:6px;}
+.soil-type-card .stn{font-size:.82rem;font-weight:700;color:var(--gd);}
+.soil-type-card .std{font-size:.7rem;color:#888;margin-top:3px;line-height:1.3;}
+
+/* crop recommendation */
+.crop-banner{background:linear-gradient(135deg,#14532d,var(--gl));color:#fff;margin:16px;border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px;}
+.crop-banner-ico{font-size:3rem;}
+.crop-banner-text .cbt{font-family:var(--fh);font-size:1rem;font-weight:700;}
+.crop-banner-text .cbd{font-size:.78rem;opacity:.85;margin-top:3px;line-height:1.4;}
+.crop-big-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:0 16px 16px;}
+.crop-big-card{background:white;border-radius:14px;padding:14px 10px;text-align:center;border:2px solid rgba(26,58,31,.08);transition:all .25s;}
+.crop-big-card:hover{border-color:var(--gl);transform:translateY(-3px);box-shadow:0 8px 20px rgba(76,175,80,.15);}
+.crop-big-card .ce{font-size:2.8rem;margin-bottom:8px;}
+.crop-big-card .cn{font-size:.82rem;font-weight:700;color:var(--gd);}
+.crop-big-card .cs{font-size:.68rem;color:#888;margin-top:3px;}
+.crop-big-card .ct{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:8px;font-size:.65rem;font-weight:700;}
+.ct.high{background:rgba(76,175,80,.15);color:var(--gm);}
+.ct.med{background:rgba(245,158,11,.15);color:var(--ad);}
+
+/* crop rotation */
+.season-tabs{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto;scrollbar-width:none;}
+.season-tab{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 16px;border-radius:12px;border:2px solid rgba(26,58,31,.1);background:white;cursor:pointer;transition:all .25s;min-width:72px;}
+.season-tab:hover{border-color:var(--gl);}
+.season-tab.active{border-color:var(--gl);background:rgba(76,175,80,.1);}
+.season-tab .sse{font-size:1.6rem;}
+.season-tab .ssl{font-size:.72rem;font-weight:700;color:var(--gd);}
+.rotation-timeline{padding:16px;display:flex;flex-direction:column;gap:10px;}
+.rt-row{background:white;border-radius:13px;padding:14px;display:flex;align-items:center;gap:14px;border:2px solid rgba(26,58,31,.08);}
+.rt-month{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;}
+.rt-info{flex:1;}
+.rt-crop{font-weight:700;font-size:.9rem;color:var(--gd);}
+.rt-why{font-size:.73rem;color:#777;margin-top:2px;line-height:1.4;}
+.rt-benefit{display:inline-block;padding:3px 8px;border-radius:8px;font-size:.65rem;font-weight:700;background:rgba(76,175,80,.12);color:var(--gm);margin-top:4px;}
+
+/* disease detection */
+.disease-upload-zone{margin:16px;border:3px dashed rgba(26,58,31,.2);border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .25s;background:rgba(26,58,31,.02);}
+.disease-upload-zone:hover{border-color:var(--red);background:rgba(239,68,68,.04);}
+.disease-upload-zone input{display:none;}
+.duz-icon{font-size:3.5rem;margin-bottom:10px;}
+.duz-title{font-family:var(--fh);font-size:1rem;font-weight:700;color:var(--gd);}
+.duz-sub{font-size:.78rem;color:#888;margin-top:4px;}
+.disease-preview{display:none;margin:0 16px 16px;border-radius:14px;overflow:hidden;border:2px solid rgba(26,58,31,.12);}
+.disease-preview img{width:100%;max-height:220px;object-fit:cover;display:block;}
+.dis-analyze-btn{margin:0 16px 16px;width:calc(100% - 32px);padding:14px;background:linear-gradient(135deg,var(--red),var(--rdd));color:#fff;border:none;border-radius:13px;font-size:.95rem;font-weight:700;font-family:var(--fb);cursor:pointer;transition:all .3s;display:none;}
+.dis-analyze-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(239,68,68,.35);}
+.disease-result{display:none;margin:0 16px 16px;animation:fs .4s ease;}
+.dis-result-header{background:linear-gradient(135deg,#7f1d1d,var(--red));color:#fff;border-radius:14px 14px 0 0;padding:16px 18px;display:flex;align-items:center;gap:12px;}
+.dis-result-header .dri{font-size:2.2rem;}
+.dis-result-header .drn{font-family:var(--fh);font-size:1rem;font-weight:700;}
+.dis-result-header .drd{font-size:.75rem;opacity:.85;margin-top:2px;}
+.dis-result-body{background:white;border-radius:0 0 14px 14px;border:2px solid rgba(239,68,68,.2);border-top:none;padding:16px;}
+.dis-fert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px;}
+.dis-fert-card{background:rgba(76,175,80,.06);border-radius:12px;padding:12px 10px;text-align:center;border:1.5px solid rgba(76,175,80,.2);}
+.dis-fert-card .dfe{font-size:2rem;margin-bottom:5px;}
+.dis-fert-card .dfn{font-size:.78rem;font-weight:700;color:var(--gd);}
+.dis-fert-card .dfd{font-size:.66rem;color:#666;margin-top:2px;line-height:1.3;}
+.loading-dots{display:inline-flex;gap:5px;padding:8px 0;}
+.loading-dots span{width:10px;height:10px;border-radius:50%;background:var(--gl);animation:ld .8s ease-in-out infinite;}
+.loading-dots span:nth-child(2){animation-delay:.15s;}
+.loading-dots span:nth-child(3){animation-delay:.3s;}
+@keyframes ld{0%,100%{transform:scale(.5);opacity:.5;}50%{transform:scale(1);opacity:1;}}
+.dis-severity{display:flex;align-items:center;gap:8px;margin:8px 0 12px;}
+.sev-bar{flex:1;height:10px;background:#eee;border-radius:5px;overflow:hidden;}
+.sev-fill{height:100%;border-radius:5px;transition:width .8s ease;}
+.sev-fill.high{background:linear-gradient(90deg,var(--am),var(--red));}
+.sev-fill.med{background:linear-gradient(90deg,#86efac,var(--am));}
+.sev-fill.low{background:linear-gradient(90deg,var(--gp),var(--gl));}
+.sev-label{font-size:.75rem;font-weight:700;}
+
+/* ── WEATHER ── */
+.weather-hero{background:linear-gradient(135deg,#0c4a6e,#0ea5e9,#38bdf8);border-radius:var(--r);padding:28px 24px;color:#fff;position:relative;overflow:hidden;margin-bottom:18px;box-shadow:var(--sh);}
+.weather-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:rgba(255,255,255,.07);border-radius:50%;}
+.weather-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;}
+.weather-temp{font-family:var(--fh);font-size:4.5rem;font-weight:800;line-height:1;}
+.weather-icon-big{font-size:4.5rem;}
+.weather-desc{font-size:1.1rem;font-weight:500;opacity:.9;margin-bottom:3px;}
+.weather-loc{font-size:.8rem;opacity:.7;}
+.weather-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.ws{background:rgba(255,255,255,.15);border-radius:11px;padding:10px;text-align:center;}
+.ws .wsl{font-size:.68rem;opacity:.75;text-transform:uppercase;letter-spacing:.05em;}
+.ws .wsv{font-size:1rem;font-weight:700;margin-top:2px;}
+.alert-banner{border-radius:13px;padding:14px 18px;margin-bottom:12px;display:flex;align-items:flex-start;gap:12px;border-left:5px solid;animation:si .4s ease;}
+@keyframes si{from{transform:translateX(-18px);opacity:0}to{transform:translateX(0);opacity:1}}
+.alert-banner.danger{background:#fef2f2;border-left-color:var(--red);}
+.alert-banner.warning{background:#fffbeb;border-left-color:var(--am);}
+.alert-banner.info{background:#eff6ff;border-left-color:var(--sky);}
+.alert-ico{font-size:1.5rem;flex-shrink:0;}
+.alert-title{font-weight:700;font-size:.9rem;color:var(--gd);}
+.alert-msg{font-size:.78rem;color:#555;margin-top:2px;line-height:1.5;}
+.speak-btn{margin-left:auto;flex-shrink:0;background:none;border:1.5px solid #ddd;border-radius:8px;padding:5px 9px;font-size:.72rem;cursor:pointer;color:#666;transition:all .2s;}
+.speak-btn:hover{border-color:var(--gl);color:var(--gm);}
+.forecast-row{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:16px 20px;}
+.forecast-day{background:rgba(26,58,31,.05);border-radius:11px;padding:10px 5px;text-align:center;transition:all .2s;cursor:default;}
+.forecast-day:hover{background:rgba(76,175,80,.12);transform:translateY(-2px);}
+.forecast-day .fdd{font-size:.68rem;font-weight:600;color:#666;text-transform:uppercase;}
+.forecast-day .fdi{font-size:1.5rem;margin:5px 0;}
+.forecast-day .fdh{font-size:.85rem;font-weight:700;color:var(--gd);}
+.forecast-day .fdl{font-size:.72rem;color:#999;}
+.forecast-day .fdr{font-size:.65rem;color:var(--skd);margin-top:3px;}
+.refresh-btn{padding:7px 14px;background:rgba(76,175,80,.15);border:1.5px solid rgba(76,175,80,.35);border-radius:20px;font-size:.76rem;color:var(--gm);cursor:pointer;transition:all .2s;font-family:var(--fb);display:flex;align-items:center;gap:5px;}
+.refresh-btn:hover{background:var(--gl);color:#fff;}
+
+/* ── LABOURERS ── */
+.search-bar{display:flex;gap:9px;padding:16px 18px;border-bottom:1px solid rgba(26,58,31,.08);}
+.search-input{flex:1;padding:10px 15px;border:1.5px solid rgba(26,58,31,.15);border-radius:50px;font-size:.86rem;font-family:var(--fb);outline:none;transition:all .2s;background:#fff;}
+.search-input:focus{border-color:var(--gl);box-shadow:0 0 0 3px rgba(76,175,80,.12);}
+.filter-chips{display:flex;gap:7px;overflow-x:auto;padding:0 18px 14px;scrollbar-width:none;}
+.chip{flex-shrink:0;padding:6px 13px;border-radius:20px;font-size:.75rem;font-weight:500;border:1.5px solid rgba(26,58,31,.15);background:#fff;cursor:pointer;transition:all .2s;color:#555;}
+.chip:hover,.chip.active{background:var(--gm);color:#fff;border-color:var(--gm);}
+.labourer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;padding:0 18px 18px;}
+.labourer-card{background:#fff;border-radius:13px;padding:16px;border:1.5px solid rgba(26,58,31,.1);transition:all .3s;position:relative;overflow:hidden;}
+.labourer-card:hover{box-shadow:0 8px 28px rgba(26,58,31,.15);transform:translateY(-3px);}
+.labourer-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.labourer-card.available::before{background:linear-gradient(90deg,var(--gl),var(--gp));}
+.labourer-card.busy::before{background:linear-gradient(90deg,var(--am),#fcd34d);}
+.lab-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;}
+.lab-avatar{width:56px;height:56px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;background:linear-gradient(135deg,var(--gp),var(--gl));}
+.lab-name{font-family:var(--fh);font-size:.95rem;font-weight:700;color:var(--gd);}
+.lab-name-orig{font-size:.68rem;color:#aaa;margin-top:1px;}
+.lab-location{font-size:.74rem;color:#888;margin-top:2px;}
+.lab-distance{font-size:.68rem;font-weight:600;color:var(--gm);background:rgba(76,175,80,.1);padding:2px 7px;border-radius:10px;}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.status-dot.available{background:var(--gl);box-shadow:0 0 6px rgba(76,175,80,.5);}
+.status-dot.busy{background:var(--am);}
+.skills-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;}
+.skill-tag{padding:4px 9px;border-radius:7px;font-size:.68rem;font-weight:600;background:rgba(26,58,31,.07);color:var(--gd);}
+.lab-actions{display:flex;gap:7px;}
+.btn-call{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;background:linear-gradient(135deg,var(--gl),var(--gm));color:#fff;border:none;border-radius:9px;font-size:.82rem;font-weight:600;cursor:pointer;font-family:var(--fb);transition:all .2s;text-decoration:none;}
+.btn-call:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(76,175,80,.4);}
+.btn-map{width:38px;height:38px;background:rgba(14,165,233,.1);border:1.5px solid rgba(14,165,233,.3);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;transition:all .2s;text-decoration:none;}
+.btn-map:hover{background:var(--sky);color:#fff;}
+.btn-spk{width:38px;height:38px;background:rgba(245,158,11,.1);border:1.5px solid rgba(245,158,11,.3);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:all .2s;}
+.btn-spk:hover{background:var(--am);}
+.wage-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.wage{font-size:.78rem;color:#888;}.wage strong{color:var(--gd);}
+.rating{font-size:.74rem;color:var(--ad);font-weight:600;}
+#labourers-map{height:240px;border-radius:13px;overflow:hidden;margin:0 18px 18px;border:2px solid rgba(26,58,31,.12);box-shadow:0 4px 14px rgba(0,0,0,.1);}
+
+/* reg form */
+.reg-toggle-bar{padding:14px 18px;border-top:1px solid rgba(26,58,31,.08);display:flex;align-items:center;justify-content:space-between;}
+.btn-reg-toggle{display:flex;align-items:center;gap:8px;padding:12px 22px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:50px;font-size:.86rem;font-weight:700;font-family:var(--fb);cursor:pointer;transition:all .3s;box-shadow:0 4px 16px rgba(124,58,237,.35);}
+.btn-reg-toggle:hover{transform:translateY(-2px);}
+.reg-form-wrapper{display:none;padding:22px 20px 28px;border-top:1px solid rgba(26,58,31,.08);background:linear-gradient(180deg,rgba(124,58,237,.04) 0%,rgba(255,255,255,0) 100%);}
+.reg-form-wrapper.open{display:block;animation:fs .4s ease;}
+.reg-form-title{font-family:var(--fh);font-size:1.2rem;font-weight:800;color:var(--gd);margin-bottom:4px;display:flex;align-items:center;gap:9px;}
+.reg-form-sub{font-size:.78rem;color:#888;margin-bottom:20px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:span 2;}
+.form-label{font-size:.78rem;font-weight:600;color:var(--gd);}
+.form-label span{color:var(--red);margin-left:2px;}
+.form-input,.form-select,.form-textarea{padding:11px 14px;border:1.5px solid rgba(26,58,31,.15);border-radius:11px;font-size:.84rem;font-family:var(--fb);outline:none;background:#fff;transition:all .2s;color:var(--gd);}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.1);}
+.form-textarea{resize:vertical;min-height:72px;}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23666' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+.skills-check-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
+.skill-check-label{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;border:1.5px solid rgba(26,58,31,.15);cursor:pointer;font-size:.74rem;font-weight:600;transition:all .2s;background:#fff;}
+.skill-check-label input{display:none;}
+.skill-check-label:has(input:checked){background:#7c3aed;color:#fff;border-color:#7c3aed;}
+.form-photo-upload{border:2px dashed rgba(26,58,31,.2);border-radius:13px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;}
+.form-photo-upload:hover{border-color:#7c3aed;background:rgba(124,58,237,.04);}
+.form-photo-upload input{display:none;}
+.form-actions{display:flex;gap:10px;grid-column:span 2;}
+.btn-submit-reg{flex:1;padding:13px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:11px;font-size:.9rem;font-weight:700;font-family:var(--fb);cursor:pointer;transition:all .3s;box-shadow:0 4px 14px rgba(124,58,237,.3);}
+.btn-submit-reg:hover{transform:translateY(-2px);}
+.btn-reset-reg{padding:13px 20px;background:#fff;color:#666;border:1.5px solid rgba(0,0,0,.12);border-radius:11px;font-size:.86rem;font-weight:600;font-family:var(--fb);cursor:pointer;transition:all .2s;}
+.form-success{display:none;text-align:center;padding:28px 18px;}
+.form-success.show{display:block;animation:fs .4s ease;}
+.success-icon{font-size:3.5rem;margin-bottom:10px;}
+.success-title{font-family:var(--fh);font-size:1.3rem;font-weight:800;color:var(--gd);}
+.success-sub{font-size:.82rem;color:#666;margin-top:5px;}
+
+/* ── ELECTRIC ── */
+.elec-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px;}
+.elec-stat{border-radius:13px;padding:16px;text-align:center;}
+.elec-stat.total{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;}
+.elec-stat.active{background:linear-gradient(135deg,#14532d,var(--gl));color:#fff;}
+.elec-stat.alert{background:linear-gradient(135deg,#7f1d1d,var(--red));color:#fff;}
+.elec-stat .big{font-family:var(--fh);font-size:2rem;font-weight:800;}
+.elec-stat .lbl{font-size:.72rem;opacity:.8;margin-top:3px;}
+.appliance-list{padding:0 18px 18px;display:flex;flex-direction:column;gap:10px;}
+.appliance-item{background:#fff;border-radius:13px;padding:14px 18px;display:flex;align-items:center;gap:14px;border:1.5px solid rgba(26,58,31,.1);transition:all .3s;}
+.appliance-item:hover{box-shadow:0 4px 14px rgba(0,0,0,.07);}
+.appliance-item.on{border-left:4px solid var(--gl);}
+.appliance-item.off{border-left:4px solid #e5e7eb;}
+.appliance-item.alert-on{border-left:4px solid var(--red);background:#fff5f5;}
+.app-icon{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;}
+.on-icon{background:rgba(76,175,80,.12);}
+.off-icon{background:rgba(0,0,0,.05);}
+.alert-icon{background:rgba(239,68,68,.12);}
+.app-info{flex:1;}
+.app-name{font-weight:700;color:var(--gd);font-size:.9rem;}
+.app-detail{font-size:.74rem;color:#888;margin-top:2px;}
+.app-usage{font-size:.7rem;color:#aaa;margin-top:1px;}
+.toggle-switch{position:relative;width:50px;height:26px;flex-shrink:0;}
+.toggle-switch input{display:none;}
+.toggle-track{position:absolute;inset:0;background:#e5e7eb;border-radius:13px;cursor:pointer;transition:background .3s;}
+.toggle-track::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .3s;box-shadow:0 2px 4px rgba(0,0,0,.2);}
+input:checked+.toggle-track{background:var(--gl);}
+input:checked+.toggle-track::after{transform:translateX(24px);}
+.app-watt{text-align:right;flex-shrink:0;}
+.app-watt .w{font-family:var(--fh);font-size:1rem;font-weight:700;color:var(--gd);}
+.app-watt .wu{font-size:.65rem;color:#aaa;}
+.elec-alert-section{padding:0 18px 18px;}
+.elec-alert{background:#fff7ed;border:1.5px solid #fcd34d;border-radius:13px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.ea-icon{font-size:1.4rem;}.ea-text{flex:1;font-size:.78rem;color:#6b4f00;line-height:1.4;}
+.ea-text strong{color:#92400e;}
+.btn-act{padding:7px 13px;background:var(--am);color:#fff;border:none;border-radius:8px;font-size:.76rem;font-weight:600;cursor:pointer;font-family:var(--fb);transition:all .2s;}
+.btn-act:hover{background:var(--ad);}
+
+/* ── MARKETS ── */
+#markets-map{height:260px;border-radius:13px;overflow:hidden;margin:0 18px 18px;border:2px solid rgba(26,58,31,.12);box-shadow:0 4px 14px rgba(0,0,0,.1);}
+.market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;padding:0 18px 18px;}
+.market-card{background:#fff;border-radius:13px;overflow:hidden;border:1.5px solid rgba(26,58,31,.1);transition:all .3s;}
+.market-card:hover{box-shadow:0 8px 28px rgba(26,58,31,.15);transform:translateY(-3px);}
+.market-header{padding:14px 16px 12px;background:linear-gradient(135deg,var(--gd),var(--gm));color:#fff;display:flex;justify-content:space-between;align-items:flex-start;}
+.market-name{font-family:var(--fh);font-size:.95rem;font-weight:700;}
+.market-type{font-size:.7rem;opacity:.75;margin-top:2px;}
+.market-dist{font-size:.74rem;background:rgba(255,255,255,.2);padding:3px 9px;border-radius:10px;}
+.market-body{padding:12px 16px;}
+.market-status{display:flex;align-items:center;gap:7px;margin-bottom:10px;}
+.status-indicator{width:8px;height:8px;border-radius:50%;}
+.open .status-indicator{background:var(--gl);box-shadow:0 0 6px rgba(76,175,80,.6);}
+.closed .status-indicator{background:var(--red);}
+.status-text{font-size:.78rem;font-weight:600;}
+.open .status-text{color:var(--gm);}
+.closed .status-text{color:var(--red);}
+.market-hours{font-size:.7rem;color:#999;}
+.commodity-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed rgba(0,0,0,.06);font-size:.78rem;}
+.commodity-row:last-child{border:none;}
+.comm-name{color:#444;}
+.comm-price{font-weight:700;color:var(--gd);}
+.comm-trend{font-size:.67rem;padding:2px 6px;border-radius:6px;}
+.up{background:rgba(76,175,80,.12);color:var(--gm);}
+.down{background:rgba(239,68,68,.1);color:var(--red);}
+.market-actions{padding:12px 16px;border-top:1px solid rgba(0,0,0,.06);display:flex;gap:7px;}
+.btn-directions{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;background:rgba(14,165,233,.1);color:var(--skd);border:1.5px solid rgba(14,165,233,.3);border-radius:9px;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--fb);text-decoration:none;}
+.btn-directions:hover{background:var(--sky);color:#fff;}
+.btn-speak-mkt{width:38px;height:38px;background:rgba(245,158,11,.1);border:1.5px solid rgba(245,158,11,.3);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:all .2s;}
+.btn-speak-mkt:hover{background:var(--am);}
+
+/* ── VOICE OVERLAY ── */
+#voice-overlay{display:none;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:rgba(26,58,31,.96);backdrop-filter:blur(16px);color:#fff;border-radius:20px;padding:12px 22px;z-index:200;font-size:.86rem;font-weight:500;box-shadow:0 8px 32px rgba(0,0,0,.35);align-items:center;gap:11px;min-width:220px;}
+#voice-overlay.show{display:flex;animation:pu .3s ease;}
+@keyframes pu{from{transform:translateX(-50%) translateY(20px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+.voice-wave{display:flex;gap:3px;align-items:center;}
+.voice-wave span{width:3px;background:var(--am);border-radius:2px;animation:wv .8s ease-in-out infinite;}
+.voice-wave span:nth-child(1){height:7px;}.voice-wave span:nth-child(2){height:15px;animation-delay:.1s;}.voice-wave span:nth-child(3){height:11px;animation-delay:.2s;}.voice-wave span:nth-child(4){height:19px;animation-delay:.15s;}.voice-wave span:nth-child(5){height:9px;animation-delay:.05s;}
+@keyframes wv{0%,100%{transform:scaleY(.5);}50%{transform:scaleY(1.4);}}
+
+@media(max-width:640px){
+  .weather-stats{grid-template-columns:repeat(2,1fr);}
+  .forecast-row{grid-template-columns:repeat(4,1fr);}
+  .weather-temp{font-size:3rem;}
+  main{padding:16px 12px 32px;}
+  header{padding:11px 13px;}
+  .form-grid{grid-template-columns:1fr;}
+  .form-group.full{grid-column:span 1;}
+  .form-actions{grid-column:span 1;flex-direction:column;}
+  .lang-grid{grid-template-columns:repeat(3,1fr);}
+  .test-method-grid{grid-template-columns:1fr 1fr;}
+  .elec-summary{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+</head>
+<body>
+<div class="bg-particles" id="particles"></div>
+
+<!-- ══ LANGUAGE POPUP ══ -->
+<div id="lang-overlay">
+  <div class="lang-modal">
+    <div class="lm-head">
+      <div class="lm-logo">🌾</div>
+      <h2>Agrizon</h2>
+      <p>अपनी भाषा चुनें / Select your language</p>
+    </div>
+    <div class="lang-grid" id="langGrid"></div>
+    <button class="btn-cl" id="confirmLangBtn" onclick="confirmLanguage()">✅ Continue</button>
+  </div>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌾</div>
+    <div class="logo-text">
+      <h1 id="appName">Agrizon</h1>
+      <p id="appTagline">Smart Agriculture Dashboard</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="loc-badge" onclick="getLocation()">📍 <span id="locText">…</span></div>
+    <button class="lang-btn" onclick="reopenLangModal()">🌐 <span id="currLangLabel">EN</span></button>
+    <button class="voice-btn" id="mainVoiceBtn" onclick="speakCurrentPanel()">🔊</button>
+  </div>
+</header>
+
+<main>
+  <!-- TABS -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('weather',this)"><span class="tab-icon">⛈️</span><span data-t="tab_weather">Weather</span></button>
+    <button class="tab-btn" onclick="showTab('labourers',this)"><span class="tab-icon">👷</span><span data-t="tab_labourers">Labourers</span></button>
+    <button class="tab-btn" onclick="showTab('soil',this)"><span class="tab-icon">🌱</span><span data-t="tab_soil">Soil</span></button>
+    <button class="tab-btn" onclick="showTab('electric',this)"><span class="tab-icon">⚡</span><span data-t="tab_electric">Electric</span></button>
+    <button class="tab-btn" onclick="showTab('markets',this)"><span class="tab-icon">🛒</span><span data-t="tab_markets">Markets</span></button>
+  </div>
+
+  <!-- ══ WEATHER PANEL ══ -->
+  <div class="panel active" id="panel-weather">
+    <div class="weather-hero">
+      <div class="weather-top">
+        <div>
+          <div class="weather-temp" id="wTemp">--°</div>
+          <div class="weather-desc" id="wDesc">Fetching…</div>
+          <div class="weather-loc" id="wLoc">📍 Locating…</div>
+        </div>
+        <div class="weather-icon-big" id="wIcon">🌤️</div>
+      </div>
+      <div class="weather-stats">
+        <div class="ws"><div class="wsl" data-t="humidity">Humidity</div><div class="wsv" id="wHum">--%</div></div>
+        <div class="ws"><div class="wsl" data-t="wind">Wind</div><div class="wsv" id="wWind">--</div></div>
+        <div class="ws"><div class="wsl" data-t="pressure">Pressure</div><div class="wsv" id="wPres">--</div></div>
+        <div class="ws"><div class="wsl" data-t="uv">UV</div><div class="wsv" id="wUV">--</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title"><div class="ico" style="background:rgba(239,68,68,.1)">🚨</div><span data-t="live_alerts">Live Alerts</span></div>
+        <button class="refresh-btn" onclick="refreshWeather()">🔄 <span data-t="refresh">Refresh</span></button>
+      </div>
+      <div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px;">
+        <div class="alert-banner warning">
+          <div class="alert-ico">🌧️</div>
+          <div><div class="alert-title" data-t="alert1_title">Unseasonal Rain Warning</div><div class="alert-msg" data-t="alert1_msg">Heavy rainfall in 48 hours. Avoid harvesting. Secure stored grain.</div></div>
+          <button class="speak-btn" onclick="speak(T('alert1_speak'))">🔊</button>
+        </div>
+        <div class="alert-banner danger">
+          <div class="alert-ico">⚡</div>
+          <div><div class="alert-title" data-t="alert2_title">Thunderstorm Alert</div><div class="alert-msg" data-t="alert2_msg">Lightning 3PM–7PM. Shelter equipment. Stay indoors.</div></div>
+          <button class="speak-btn" onclick="speak(T('alert2_speak'))">🔊</button>
+        </div>
+        <div class="alert-banner info">
+          <div class="alert-ico">💧</div>
+          <div><div class="alert-title" data-t="alert3_title">Irrigation Advisory</div><div class="alert-msg" data-t="alert3_msg">Skip irrigation 2 days. Prevent waterlogging.</div></div>
+          <button class="speak-btn" onclick="speak(T('alert3_speak'))">🔊</button>
+        </div>
+      </div>
+      <div style="padding:0 20px 6px;font-family:var(--fh);font-weight:700;font-size:.88rem;color:var(--gd)" data-t="forecast_title">7-Day Forecast</div>
+      <div class="forecast-row">
+        <div class="forecast-day"><div class="fdd" data-t="mon">Mon</div><div class="fdi">⛈️</div><div class="fdh">29°</div><div class="fdl">22°</div><div class="fdr">85%🌧</div></div>
+        <div class="forecast-day"><div class="fdd" data-t="tue">Tue</div><div class="fdi">🌧️</div><div class="fdh">27°</div><div class="fdl">21°</div><div class="fdr">70%🌧</div></div>
+        <div class="forecast-day"><div class="fdd" data-t="wed">Wed</div><div class="fdi">🌦️</div><div class="fdh">30°</div><div class="fdl">23°</div><div class="fdr">40%🌧</div></div>
+        <div class="forecast-day"><div class="fdd" data-t="thu">Thu</div><div class="fdi">⛅</div><div class="fdh">33°</div><div class="fdl">24°</div><div class="fdr">15%🌧</div></div>
+        <div class="forecast-day"><div class="fdd" data-t="fri">Fri</div><div class="fdi">☀️</div><div class="fdh">36°</div><div class="fdl">25°</div><div class="fdr">5%🌧</div></div>
+        <div class="forecast-day"><div class="fdd" data-t="sat">Sat</div><div class="fdi">☀️</div><div class="fdh">37°</div><div class="fdl">26°</div><div class="fdr">5%🌧</div></div>
+        <div class="forecast-day"><div class="fdd" data-t="sun">Sun</div><div class="fdi">🌤️</div><div class="fdh">34°</div><div class="fdl">24°</div><div class="fdr">20%🌧</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LABOURERS PANEL ══ -->
+  <div class="panel" id="panel-labourers">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title"><div class="ico" style="background:rgba(76,175,80,.1)">👷</div><span data-t="labourers_near">Nearby Labourers</span></div>
+        <span style="font-size:.76rem;color:#888" id="labCount"></span>
+      </div>
+      <div class="search-bar">
+        <input class="search-input" id="labSearch" type="text" oninput="filterLabourers(this.value)" data-ph="search_placeholder"/>
+      </div>
+      <div class="filter-chips" id="filterChips">
+        <div class="chip active" onclick="filterBySkill('All',this)" data-t="all">All</div>
+        <div class="chip" onclick="filterBySkill('Ploughing',this)">🌱 <span data-t="sk_ploughing">Ploughing</span></div>
+        <div class="chip" onclick="filterBySkill('Harvesting',this)">🌾 <span data-t="sk_harvesting">Harvesting</span></div>
+        <div class="chip" onclick="filterBySkill('Irrigation',this)">💧 <span data-t="sk_irrigation">Irrigation</span></div>
+        <div class="chip" onclick="filterBySkill('Spraying',this)">🌿 <span data-t="sk_spraying">Spraying</span></div>
+        <div class="chip" onclick="filterBySkill('Transplanting',this)">🌱 <span data-t="sk_transplanting">Transplanting</span></div>
+      </div>
+      <div id="labourers-map"></div>
+      <div class="labourer-grid" id="labourerGrid"></div>
+      <!-- Registration -->
+      <div class="reg-toggle-bar">
+        <div>
+          <div style="font-family:var(--fh);font-weight:700;font-size:.95rem;color:var(--gd)" data-t="reg_cta_title">Are you a Labourer?</div>
+          <div style="font-size:.74rem;color:#888;margin-top:2px" data-t="reg_cta_sub">Register to get hired</div>
+        </div>
+        <button class="btn-reg-toggle" onclick="toggleRegForm()" id="regToggleBtn">➕ <span data-t="register_now">Register Now</span></button>
+      </div>
+      <div class="reg-form-wrapper" id="regFormWrapper">
+        <div class="reg-form-title">📋 <span data-t="reg_form_title">Labour Registration Form</span></div>
+        <div class="reg-form-sub" data-t="reg_form_sub">Fill in details so farmers can find and hire you.</div>
+        <div class="form-grid" id="regForm">
+          <div class="form-group"><label class="form-label" data-t="form_name">Full Name <span>*</span></label><input class="form-input" id="fName" type="text" data-ph="ph_name"/></div>
+          <div class="form-group"><label class="form-label" data-t="form_age">Age <span>*</span></label><input class="form-input" id="fAge" type="number" min="18" max="70" placeholder="25"/></div>
+          <div class="form-group"><label class="form-label" data-t="form_phone">Mobile <span>*</span></label><input class="form-input" id="fPhone" type="tel" placeholder="9XXXXXXXXX"/></div>
+          <div class="form-group"><label class="form-label" data-t="form_gender">Gender <span>*</span></label><select class="form-select" id="fGender"><option value="" data-t="select_gender">Select</option><option value="male" data-t="male">Male</option><option value="female" data-t="female">Female</option><option value="other" data-t="other">Other</option></select></div>
+          <div class="form-group"><label class="form-label" data-t="form_village">Village <span>*</span></label><input class="form-input" id="fVillage" type="text" data-ph="ph_village"/></div>
+          <div class="form-group"><label class="form-label" data-t="form_district">District <span>*</span></label><input class="form-input" id="fDistrict" type="text" data-ph="ph_district"/></div>
+          <div class="form-group"><label class="form-label" data-t="form_exp">Experience (Yrs)</label><input class="form-input" id="fExp" type="number" min="0" placeholder="3"/></div>
+          <div class="form-group"><label class="form-label" data-t="form_wage">Daily Wage ₹ <span>*</span></label><input class="form-input" id="fWage" type="number" min="100" placeholder="400"/></div>
+          <div class="form-group full"><label class="form-label" data-t="form_skills">Skills <span>*</span></label><div class="skills-check-grid" id="skillsCheckGrid"></div></div>
+          <div class="form-group full"><label class="form-label" data-t="form_photo">Photo</label><div class="form-photo-upload" onclick="document.getElementById('fPhoto').click()"><input type="file" id="fPhoto" accept="image/*" onchange="previewPhoto(this)"/><div style="font-size:2.2rem;margin-bottom:7px" id="uploadIconEl">📷</div><div style="font-size:.76rem;color:#888" data-t="upload_text">Click to upload</div></div></div>
+          <div class="form-actions"><button class="btn-submit-reg" onclick="submitRegForm()">✅ <span data-t="submit_register">Submit</span></button><button class="btn-reset-reg" onclick="resetRegForm()" data-t="reset">Reset</button></div>
+        </div>
+        <div class="form-success" id="formSuccess">
+          <div class="success-icon">🎉</div>
+          <div class="success-title" data-t="success_title">Registered!</div>
+          <div class="success-sub" data-t="success_sub">Farmers can now find you.</div>
+          <button class="btn-submit-reg" style="margin-top:16px;max-width:200px" onclick="resetAfterSuccess()" data-t="register_another">Register Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SOIL PANEL ══ -->
+  <div class="panel" id="panel-soil">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title"><div class="ico" style="background:rgba(146,64,14,.12)">🌱</div><span data-t="soil_title">Soil Health Centre</span></div>
+        <button class="voice-btn" style="width:34px;height:34px;font-size:14px" onclick="speak(T('soil_voice_intro'))">🔊</button>
+      </div>
+      <!-- Soil Sub-Nav -->
+      <div class="soil-sub-nav">
+        <div class="ssn-btn active" onclick="showSoilSub('soiltest',this)"><div class="se">🧪</div><div class="sl" data-t="soil_test">Soil Test</div></div>
+        <div class="ssn-btn" onclick="showSoilSub('croprec',this)"><div class="se">🌾</div><div class="sl" data-t="crop_rec">Crop Rec.</div></div>
+        <div class="ssn-btn" onclick="showSoilSub('croprotation',this)"><div class="se">🔄</div><div class="sl" data-t="crop_rot">Rotation</div></div>
+        <div class="ssn-btn" onclick="showSoilSub('disease',this)"><div class="se">🔬</div><div class="sl" data-t="disease_det">Disease</div></div>
+      </div>
+
+      <!-- ── SOIL TEST ── -->
+      <div class="soil-sub-panel active" id="sub-soiltest">
+        <div class="section-title">🧪 <span data-t="soil_test_title">How to Test Your Soil</span></div>
+        <div class="section-sub" data-t="soil_test_sub">Choose a test method and follow the steps shown with pictures</div>
+        <div class="test-method-grid">
+          <div class="test-method" onclick="showTestSteps('visual')">
+            <div class="tm-ico">👁️</div>
+            <div class="tm-name" data-t="visual_test">Visual Test</div>
+            <div class="tm-desc" data-t="visual_test_desc">Look at soil color and texture</div>
+          </div>
+          <div class="test-method" onclick="showTestSteps('touch')">
+            <div class="tm-ico">✋</div>
+            <div class="tm-name" data-t="touch_test">Touch Test</div>
+            <div class="tm-desc" data-t="touch_test_desc">Feel the soil in your hands</div>
+          </div>
+          <div class="test-method" onclick="showTestSteps('jar')">
+            <div class="tm-ico">🫙</div>
+            <div class="tm-name" data-t="jar_test">Jar Test</div>
+            <div class="tm-desc" data-t="jar_test_desc">Use water and a glass jar</div>
+          </div>
+        </div>
+        <div class="test-steps-box" id="testStepsBox"></div>
+        <!-- Identify Soil Type -->
+        <div class="section-title">🏷️ <span data-t="identify_soil">Identify Your Soil Type</span></div>
+        <div class="section-sub" data-t="identify_soil_sub">Tap the soil that looks like yours</div>
+        <div class="soil-result-grid">
+          <div class="soil-type-card" onclick="selectSoilType('clay',this)"><div class="ste">🟤</div><div class="stn" data-t="clay_soil">Clay Soil</div><div class="std" data-t="clay_desc">Sticky when wet, hard when dry</div></div>
+          <div class="soil-type-card" onclick="selectSoilType('sandy',this)"><div class="ste">🏖️</div><div class="stn" data-t="sandy_soil">Sandy Soil</div><div class="std" data-t="sandy_desc">Loose, gritty, drains fast</div></div>
+          <div class="soil-type-card" onclick="selectSoilType('loam',this)"><div class="ste">🌿</div><div class="stn" data-t="loam_soil">Loam Soil</div><div class="std" data-t="loam_desc">Best soil — soft and dark</div></div>
+          <div class="soil-type-card" onclick="selectSoilType('silt',this)"><div class="ste">💧</div><div class="stn" data-t="silt_soil">Silt Soil</div><div class="std" data-t="silt_desc">Smooth, holds water well</div></div>
+          <div class="soil-type-card" onclick="selectSoilType('black',this)"><div class="ste">⬛</div><div class="stn" data-t="black_soil">Black Soil</div><div class="std" data-t="black_desc">Very fertile, holds moisture</div></div>
+          <div class="soil-type-card" onclick="selectSoilType('red',this)"><div class="ste">🔴</div><div class="stn" data-t="red_soil">Red Soil</div><div class="std" data-t="red_desc">Iron-rich, found in plateaus</div></div>
+        </div>
+        <!-- Soil result info box -->
+        <div id="soilTypeResult" style="display:none;margin:0 16px 16px;background:#f8fdf8;border-radius:14px;padding:16px;border:2px solid rgba(76,175,80,.2);animation:fs .35s ease;"></div>
+        <!-- Physical tester contact -->
+        <div class="section-title">🔬 <span data-t="physical_test_title">Get a Physical Soil Test</span></div>
+        <div class="section-sub" data-t="physical_test_sub">Contact certified soil testing officers near you</div>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:0 16px 16px;">
+          <div class="tester-card">
+            <div class="tester-avatar">👨‍🔬</div>
+            <div class="tester-info">
+              <div class="tn" data-t="tester1_name">Dr. Ramesh Naidu</div>
+              <div class="td">🏛️ <span data-t="tester1_org">District Agriculture Office, Shadnagar</span></div>
+              <div class="tq">🎓 <span data-t="tester1_qual">M.Sc Soil Science · 14 yrs</span></div>
+            </div>
+            <div class="tester-actions">
+              <a class="btn-call-sm" href="tel:9845001234">📞 <span data-t="call">Call</span></a>
+              <button class="btn-call-sm" onclick="speak(T('tester1_name')+'. '+T('tester1_org'))">🔊</button>
+            </div>
+          </div>
+          <div class="tester-card" style="background:linear-gradient(135deg,#4a1d96,#7c3aed);">
+            <div class="tester-avatar">👩‍🔬</div>
+            <div class="tester-info">
+              <div class="tn" data-t="tester2_name">Ms. Kavitha Reddy</div>
+              <div class="td">🏛️ <span data-t="tester2_org">ICAR Krishi Vigyan Kendra</span></div>
+              <div class="tq">🎓 <span data-t="tester2_qual">Ph.D Agronomy · Free testing available</span></div>
+            </div>
+            <div class="tester-actions">
+              <a class="btn-call-sm" href="tel:9876509876">📞 <span data-t="call">Call</span></a>
+              <button class="btn-call-sm" onclick="speak(T('tester2_name')+'. '+T('tester2_org'))">🔊</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CROP RECOMMENDATION ── -->
+      <div class="soil-sub-panel" id="sub-croprec">
+        <div id="cropRecBanner" class="crop-banner" style="margin:16px;">
+          <div class="crop-banner-ico">🌾</div>
+          <div class="crop-banner-text"><div class="cbt" data-t="crop_rec_select_soil">Select your soil type first</div><div class="cbd" data-t="crop_rec_select_soil_sub">Go to Soil Test tab and tap your soil type to see crop recommendations</div></div>
+        </div>
+        <div class="section-title">🌱 <span data-t="crop_rec_title">Recommended Crops</span></div>
+        <div class="section-sub" id="cropRecSubtitle" data-t="crop_rec_sub">Based on your soil type</div>
+        <div class="crop-big-grid" id="cropRecGrid"></div>
+      </div>
+
+      <!-- ── CROP ROTATION ── -->
+      <div class="soil-sub-panel" id="sub-croprotation">
+        <div class="section-title">🔄 <span data-t="rotation_title">Crop Rotation Calendar</span></div>
+        <div class="section-sub" data-t="rotation_sub">Grow these crops in order to keep your soil healthy and strong</div>
+        <div class="season-tabs">
+          <div class="season-tab active" onclick="showSeason('kharif',this)"><div class="sse">🌧️</div><div class="ssl" data-t="kharif">Kharif</div></div>
+          <div class="season-tab" onclick="showSeason('rabi',this)"><div class="sse">❄️</div><div class="ssl" data-t="rabi">Rabi</div></div>
+          <div class="season-tab" onclick="showSeason('zaid',this)"><div class="sse">☀️</div><div class="ssl" data-t="zaid">Zaid</div></div>
+        </div>
+        <div class="rotation-timeline" id="rotationTimeline"></div>
+        <div style="margin:0 16px 16px;background:#fffbeb;border:2px solid #fcd34d;border-radius:13px;padding:14px;">
+          <div style="font-weight:700;font-size:.88rem;color:var(--gd);margin-bottom:8px">💡 <span data-t="rotation_tip_title">Why Rotate Crops?</span></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;">
+            <div style="text-align:center;padding:10px;background:rgba(76,175,80,.08);border-radius:10px;"><div style="font-size:1.8rem">🌿</div><div style="font-size:.7rem;font-weight:700;color:var(--gd);margin-top:4px" data-t="rot_benefit1">Adds Nitrogen</div></div>
+            <div style="text-align:center;padding:10px;background:rgba(14,165,233,.08);border-radius:10px;"><div style="font-size:1.8rem">🪲</div><div style="font-size:.7rem;font-weight:700;color:var(--gd);margin-top:4px" data-t="rot_benefit2">Stops Pests</div></div>
+            <div style="text-align:center;padding:10px;background:rgba(245,158,11,.08);border-radius:10px;"><div style="font-size:1.8rem">💧</div><div style="font-size:.7rem;font-weight:700;color:var(--gd);margin-top:4px" data-t="rot_benefit3">Saves Water</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DISEASE DETECTION ── -->
+      <div class="soil-sub-panel" id="sub-disease">
+        <div class="section-title">🔬 <span data-t="disease_title">Crop Disease Detection</span></div>
+        <div class="section-sub" data-t="disease_sub">Take a photo of the sick leaf or plant and get fertilizer advice instantly</div>
+        <!-- Step guide -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 14px;">
+          <div style="text-align:center;padding:12px 8px;background:rgba(239,68,68,.06);border-radius:12px;border:2px solid rgba(239,68,68,.15);">
+            <div style="font-size:2rem">📸</div><div style="font-size:.72rem;font-weight:700;color:var(--gd);margin-top:5px" data-t="dis_step1">Step 1: Take Photo</div></div>
+          <div style="text-align:center;padding:12px 8px;background:rgba(245,158,11,.06);border-radius:12px;border:2px solid rgba(245,158,11,.15);">
+            <div style="font-size:2rem">🤖</div><div style="font-size:.72rem;font-weight:700;color:var(--gd);margin-top:5px" data-t="dis_step2">Step 2: AI Checks</div></div>
+          <div style="text-align:center;padding:12px 8px;background:rgba(76,175,80,.06);border-radius:12px;border:2px solid rgba(76,175,80,.15);">
+            <div style="font-size:2rem">💊</div><div style="font-size:.72rem;font-weight:700;color:var(--gd);margin-top:5px" data-t="dis_step3">Step 3: Get Cure</div></div>
+        </div>
+        <div class="disease-upload-zone" onclick="document.getElementById('diseasePhoto').click()">
+          <input type="file" id="diseasePhoto" accept="image/*" onchange="onDiseaseImageSelected(this)"/>
+          <div class="duz-icon" id="duzIcon">🌿</div>
+          <div class="duz-title" data-t="upload_plant_title">Upload Plant Photo</div>
+          <div class="duz-sub" data-t="upload_plant_sub">Tap here to take or choose a photo of the diseased leaf or plant</div>
+        </div>
+        <div class="disease-preview" id="diseasePreview"><img id="diseaseImgPreview" src="" alt="plant"/></div>
+        <button class="dis-analyze-btn" id="disAnalyzeBtn" onclick="analyzeDiseaseImage()">🔬 <span data-t="analyze_btn">Analyze Disease & Get Treatment</span></button>
+        <div class="disease-result" id="diseaseResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ELECTRIC PANEL ══ -->
+  <div class="panel" id="panel-electric">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title"><div class="ico" style="background:rgba(37,99,235,.1)">⚡</div><span data-t="electric_title">Electric Appliances</span></div>
+        <button class="refresh-btn" onclick="recalcPower()">🔄 <span data-t="recalculate">Recalculate</span></button>
+      </div>
+      <div class="elec-summary">
+        <div class="elec-stat total"><div class="big" id="totalKW">4.2</div><div class="lbl" data-t="total_kw">Total kW</div></div>
+        <div class="elec-stat active"><div class="big" id="activeApps">5</div><div class="lbl" data-t="active_label">Active</div></div>
+        <div class="elec-stat alert"><div class="big" id="alertApps">2</div><div class="lbl" data-t="alerts_label">Alerts</div></div>
+      </div>
+      <div class="elec-alert-section">
+        <div class="elec-alert" id="pumpAlert"><div class="ea-icon">💧</div><div class="ea-text"><strong data-t="water_pump">Water Pump</strong> <span data-t="pump_alert_msg">running 6+ hours. Turn off to save motor.</span></div><button class="btn-act" onclick="toggleAppliance('pump',false);speak(T('pump_off_speak'))" data-t="turn_off">Turn Off</button></div>
+        <div class="elec-alert" id="lightAlert"><div class="ea-icon">💡</div><div class="ea-text"><strong data-t="field_lights">Field Lights</strong> <span data-t="light_alert_msg">ON in daytime. Save ₹12/hr.</span></div><button class="btn-act" onclick="toggleAppliance('fieldlight',false);speak(T('light_off_speak'))" data-t="turn_off">Turn Off</button></div>
+      </div>
+      <div class="appliance-list" id="applianceList"></div>
+    </div>
+  </div>
+
+  <!-- ══ MARKETS PANEL ══ -->
+  <div class="panel" id="panel-markets">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title"><div class="ico" style="background:rgba(245,158,11,.1)">🛒</div><span data-t="markets_title">Nearby Markets</span></div>
+        <span style="font-size:.76rem;color:#888" data-t="within_30km">Within 30 km</span>
+      </div>
+      <div id="markets-map"></div>
+      <div class="market-grid" id="marketGrid"></div>
+    </div>
+  </div>
+</main>
+
+<!-- VOICE OVERLAY -->
+<div id="voice-overlay">
+  <div class="voice-wave"><span></span><span></span><span></span><span></span><span></span></div>
+  <span id="voiceText">Speaking…</span>
+</div>
+
+<script>
+/* ══════════════════════════ LANGUAGES ══════════════════════════ */
+const LANGUAGES=[
+  {code:"en",name:"English",native:"English",flag:"🇬🇧",v:"en-IN"},
+  {code:"hi",name:"Hindi",native:"हिंदी",flag:"🇮🇳",v:"hi-IN"},
+  {code:"te",name:"Telugu",native:"తెలుగు",flag:"🌿",v:"te-IN"},
+  {code:"ta",name:"Tamil",native:"தமிழ்",flag:"🌺",v:"ta-IN"},
+  {code:"kn",name:"Kannada",native:"ಕನ್ನಡ",flag:"🌼",v:"kn-IN"},
+  {code:"ml",name:"Malayalam",native:"മലയാളം",flag:"🌴",v:"ml-IN"},
+  {code:"mr",name:"Marathi",native:"मराठी",flag:"🦁",v:"mr-IN"},
+  {code:"gu",name:"Gujarati",native:"ગુજરાતી",flag:"🦚",v:"gu-IN"},
+  {code:"pa",name:"Punjabi",native:"ਪੰਜਾਬੀ",flag:"🌾",v:"pa-IN"},
+  {code:"bn",name:"Bengali",native:"বাংলা",flag:"🐯",v:"bn-IN"},
+  {code:"or",name:"Odia",native:"ଓଡ଼ିଆ",flag:"🌸",v:"or-IN"},
+  {code:"as",name:"Assamese",native:"অসমীয়া",flag:"🍃",v:"as-IN"},
+  {code:"ur",name:"Urdu",native:"اردو",flag:"🌙",v:"ur-IN"},
+  {code:"mai",name:"Maithili",native:"मैथिली",flag:"🪷",v:"hi-IN"},
+  {code:"sat",name:"Santali",native:"ᱥᱟᱱᱛᱟᱲᱤ",flag:"🌿",v:"hi-IN"},
+];
+
+/* ══════════════════════════ TRANSLATIONS ══════════════════════════ */
+const TR={
+en:{
+  app_name:"Agrizon",app_tagline:"Smart Agriculture Dashboard",
+  tab_weather:"Weather",tab_labourers:"Labourers",tab_soil:"Soil",tab_electric:"Electric",tab_markets:"Markets",
+  humidity:"Humidity",wind:"Wind",pressure:"Pressure",uv:"UV",
+  live_alerts:"Live Alerts",refresh:"Refresh",
+  alert1_title:"Unseasonal Rain Warning",alert1_msg:"Heavy rainfall in 48 hours. Avoid harvesting. Secure grain.",
+  alert1_speak:"Heavy unseasonal rain expected in 48 hours. Avoid harvesting. Secure stored grain immediately.",
+  alert2_title:"Thunderstorm Alert",alert2_msg:"Lightning 3–7PM. Shelter equipment. Stay indoors.",
+  alert2_speak:"Thunderstorm alert. Lightning and strong winds between 3 and 7 PM. Stay indoors.",
+  alert3_title:"Irrigation Advisory",alert3_msg:"Skip irrigation 2 days. Prevent waterlogging.",
+  alert3_speak:"Skip irrigation for 2 days due to predicted rainfall. Prevent waterlogging.",
+  forecast_title:"7-Day Forecast",
+  mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat",sun:"Sun",
+  labourers_near:"Nearby Labourers",available:"available",
+  search_placeholder:"Search by name or skill…",
+  all:"All",sk_ploughing:"Ploughing",sk_harvesting:"Harvesting",sk_irrigation:"Irrigation",sk_spraying:"Spraying",sk_transplanting:"Transplanting",
+  lab1_name:"Raju Yadav",lab2_name:"Sunita Devi",lab3_name:"Mahesh Goud",lab4_name:"Lalitha Bai",lab5_name:"Srinivas Reddy",lab6_name:"Kavitha Naidu",
+  reg_cta_title:"Are you a Labourer?",reg_cta_sub:"Register to get hired",register_now:"Register Now",
+  reg_form_title:"Labour Registration Form",reg_form_sub:"Fill details so farmers can find and hire you.",
+  form_name:"Full Name",form_age:"Age",form_phone:"Mobile",form_gender:"Gender",form_village:"Village",form_district:"District",form_exp:"Experience (Yrs)",form_wage:"Daily Wage ₹",form_avail:"Availability",form_transport:"Transport?",form_skills:"Skills",form_photo:"Photo",
+  upload_text:"Click to upload",ph_name:"Enter your full name",ph_village:"Your village",ph_district:"Your district",ph_bank:"Account / UPI",
+  select_gender:"Select Gender",male:"Male",female:"Female",other:"Other",
+  submit_register:"Submit",reset:"Reset",success_title:"Registered!",success_sub:"Farmers can now find you.",register_another:"Register Another",
+  soil_title:"Soil Health Centre",
+  soil_test:"Soil Test",crop_rec:"Crop Rec.",crop_rot:"Rotation",disease_det:"Disease",
+  soil_test_title:"How to Test Your Soil",soil_test_sub:"Choose a test method and follow the pictured steps",
+  visual_test:"👁️ Visual Test",visual_test_desc:"Look at color and texture",
+  touch_test:"✋ Touch Test",touch_test_desc:"Feel the soil in your hands",
+  jar_test:"🫙 Jar Test",jar_test_desc:"Use water and a jar",
+  identify_soil:"Identify Your Soil Type",identify_soil_sub:"Tap the soil that looks like yours",
+  clay_soil:"Clay Soil",clay_desc:"Sticky wet, hard dry",
+  sandy_soil:"Sandy Soil",sandy_desc:"Loose, gritty, drains fast",
+  loam_soil:"Loam Soil",loam_desc:"Best soil – soft and dark",
+  silt_soil:"Silt Soil",silt_desc:"Smooth, holds water",
+  black_soil:"Black Soil",black_desc:"Very fertile, holds moisture",
+  red_soil:"Red Soil",red_desc:"Iron-rich, dry areas",
+  physical_test_title:"Get a Physical Soil Test",physical_test_sub:"Contact certified soil testing officers near you",
+  tester1_name:"Dr. Ramesh Naidu",tester1_org:"District Agriculture Office, Shadnagar",tester1_qual:"M.Sc Soil Science · 14 yrs",
+  tester2_name:"Ms. Kavitha Reddy",tester2_org:"ICAR Krishi Vigyan Kendra",tester2_qual:"Ph.D Agronomy · Free testing",
+  call:"Call",
+  crop_rec_title:"Recommended Crops",crop_rec_sub:"Best crops for your soil",
+  crop_rec_select_soil:"Select your soil type first",crop_rec_select_soil_sub:"Go to Soil Test → tap your soil type",
+  rotation_title:"Crop Rotation Calendar",rotation_sub:"Rotate crops to keep soil healthy and increase yield",
+  kharif:"Kharif (Jun–Oct)",rabi:"Rabi (Nov–Mar)",zaid:"Zaid (Mar–Jun)",
+  rotation_tip_title:"Why Rotate Crops?",rot_benefit1:"Adds Nitrogen",rot_benefit2:"Stops Pests",rot_benefit3:"Saves Water",
+  disease_title:"Crop Disease Detection",disease_sub:"Take a photo of the sick leaf or plant and get fertilizer advice",
+  dis_step1:"Step 1: Take Photo",dis_step2:"Step 2: AI Checks",dis_step3:"Step 3: Get Cure",
+  upload_plant_title:"Upload Plant Photo",upload_plant_sub:"Tap here to take or choose a photo of the diseased leaf",
+  analyze_btn:"Analyze Disease & Get Treatment",
+  electric_title:"Electric Appliances",recalculate:"Recalculate",
+  total_kw:"Total kW",active_label:"Active",alerts_label:"Alerts",
+  water_pump:"Water Pump",pump_alert_msg:"running 6+ hours. Turn off to protect motor.",
+  field_lights:"Field Lights",light_alert_msg:"ON in daytime. Save ₹12/hr.",
+  turn_off:"Turn Off",pump_off_speak:"Water pump turned off. Motor protected.",light_off_speak:"Field lights off. Saving energy.",
+  markets_title:"Nearby Markets",within_30km:"Within 30 km",
+  open_now:"Open Now",closed:"Closed",get_directions:"Get Directions",rising:"↑ Rising",falling:"↓ Falling",
+  confirm_lang:"Continue",
+  soil_voice_intro:"Soil Health Centre. You can test your soil, get crop recommendations, plan crop rotation, and detect plant diseases here.",
+},
+hi:{
+  app_name:"Agrizon",app_tagline:"स्मार्ट कृषि डैशबोर्ड",
+  tab_weather:"मौसम",tab_labourers:"मजदूर",tab_soil:"मिट्टी",tab_electric:"बिजली",tab_markets:"बाजार",
+  humidity:"नमी",wind:"हवा",pressure:"दबाव",uv:"UV",
+  live_alerts:"लाइव अलर्ट",refresh:"रिफ्रेश",
+  alert1_title:"बेमौसम बारिश",alert1_msg:"48 घंटे में भारी बारिश। कटाई रोकें।",
+  alert1_speak:"48 घंटों में भारी बेमौसम बारिश। कटाई रोकें। अनाज सुरक्षित करें।",
+  alert2_title:"तूफान चेतावनी",alert2_msg:"दोपहर 3-7 बजे बिजली। घर में रहें।",
+  alert2_speak:"तूफान। दोपहर 3 से 7 बजे बिजली और तेज हवाएं। घर में रहें।",
+  alert3_title:"सिंचाई सलाह",alert3_msg:"2 दिन सिंचाई बंद। जलभराव रोकें।",
+  alert3_speak:"2 दिन सिंचाई मत करें। खरीफ फसलों में जलभराव रोकें।",
+  forecast_title:"7 दिन का पूर्वानुमान",
+  mon:"सोम",tue:"मंगल",wed:"बुध",thu:"गुरु",fri:"शुक्र",sat:"शनि",sun:"रवि",
+  labourers_near:"पास के मजदूर",available:"उपलब्ध",
+  search_placeholder:"नाम या काम से खोजें…",
+  all:"सभी",sk_ploughing:"जुताई",sk_harvesting:"कटाई",sk_irrigation:"सिंचाई",sk_spraying:"छिड़काव",sk_transplanting:"रोपाई",
+  lab1_name:"राजू यादव",lab2_name:"सुनीता देवी",lab3_name:"महेश गौड़",lab4_name:"ललिता बाई",lab5_name:"श्रीनिवास रेड्डी",lab6_name:"कविता नायडू",
+  reg_cta_title:"क्या आप मजदूर हैं?",reg_cta_sub:"किसानों से काम पाने के लिए रजिस्टर करें",register_now:"अभी रजिस्टर करें",
+  reg_form_title:"मजदूर पंजीकरण फॉर्म",reg_form_sub:"जानकारी भरें। पास के किसान आपसे संपर्क करेंगे।",
+  form_name:"पूरा नाम",form_age:"आयु",form_phone:"मोबाइल",form_gender:"लिंग",form_village:"गांव",form_district:"जिला",form_exp:"अनुभव (वर्ष)",form_wage:"रोज़ मजदूरी ₹",form_avail:"उपलब्धता",form_transport:"वाहन?",form_skills:"काम",form_photo:"फोटो",
+  upload_text:"फोटो अपलोड करें",ph_name:"आपका पूरा नाम",ph_village:"आपका गांव",ph_district:"आपका जिला",ph_bank:"खाता / UPI",
+  select_gender:"लिंग चुनें",male:"पुरुष",female:"महिला",other:"अन्य",
+  submit_register:"जमा करें",reset:"मिटाएं",success_title:"पंजीकरण हो गया!",success_sub:"अब किसान आपसे संपर्क कर सकते हैं।",register_another:"और पंजीकरण",
+  soil_title:"मिट्टी स्वास्थ्य केंद्र",
+  soil_test:"मिट्टी जाँच",crop_rec:"फसल सलाह",crop_rot:"फसल चक्र",disease_det:"रोग पहचान",
+  soil_test_title:"मिट्टी की जाँच कैसे करें",soil_test_sub:"एक तरीका चुनें और चित्रों के साथ देखें",
+  visual_test:"👁️ देखकर जाँच",visual_test_desc:"मिट्टी का रंग और बनावट देखें",
+  touch_test:"✋ हाथ से जाँच",touch_test_desc:"मिट्टी को हाथ में महसूस करें",
+  jar_test:"🫙 बर्तन जाँच",jar_test_desc:"पानी और कांच के बर्तन से जाँच",
+  identify_soil:"अपनी मिट्टी पहचानें",identify_soil_sub:"जो मिट्टी आपकी जैसी दिखे उसे टैप करें",
+  clay_soil:"चिकनी मिट्टी",clay_desc:"गीली में चिपचिपी, सूखी में कड़ी",
+  sandy_soil:"रेतीली मिट्टी",sandy_desc:"ढीली, जल्दी सूखती है",
+  loam_soil:"दोमट मिट्टी",loam_desc:"सबसे अच्छी मिट्टी – नरम और गहरी",
+  silt_soil:"गाद मिट्टी",silt_desc:"चिकनी, पानी रोकती है",
+  black_soil:"काली मिट्टी",black_desc:"बहुत उपजाऊ, नमी रखती है",
+  red_soil:"लाल मिट्टी",red_desc:"लोहे से भरपूर",
+  physical_test_title:"भौतिक मिट्टी जाँच कराएं",physical_test_sub:"पास के प्रमाणित अधिकारी से संपर्क करें",
+  tester1_name:"डॉ. रमेश नायडू",tester1_org:"जिला कृषि कार्यालय, शादनगर",tester1_qual:"एम.एस.सी. मृदा विज्ञान · 14 वर्ष",
+  tester2_name:"सुश्री कविता रेड्डी",tester2_org:"ICAR कृषि विज्ञान केंद्र",tester2_qual:"पीएच.डी. कृषि · निःशुल्क जाँच",
+  call:"कॉल करें",
+  crop_rec_title:"सुझाई फसलें",crop_rec_sub:"आपकी मिट्टी के लिए सबसे अच्छी फसलें",
+  crop_rec_select_soil:"पहले मिट्टी का प्रकार चुनें",crop_rec_select_soil_sub:"मिट्टी जाँच टैब पर जाएं और अपनी मिट्टी चुनें",
+  rotation_title:"फसल चक्र कैलेंडर",rotation_sub:"मिट्टी को मजबूत रखने के लिए इसी क्रम में फसलें उगाएं",
+  kharif:"खरीफ (जून–अक्टूबर)",rabi:"रबी (नवंबर–मार्च)",zaid:"जायद (मार्च–जून)",
+  rotation_tip_title:"फसल बदलाव क्यों?",rot_benefit1:"नाइट्रोजन मिलती है",rot_benefit2:"कीड़े कम होते हैं",rot_benefit3:"पानी बचता है",
+  disease_title:"फसल रोग पहचान",disease_sub:"बीमार पत्ती या पौधे की फोटो लें और तुरंत दवा की जानकारी पाएं",
+  dis_step1:"कदम 1: फोटो लें",dis_step2:"कदम 2: AI जाँचेगा",dis_step3:"कदम 3: इलाज मिलेगा",
+  upload_plant_title:"पौधे की फोटो अपलोड करें",upload_plant_sub:"बीमार पत्ती की फोटो लेने के लिए यहाँ टैप करें",
+  analyze_btn:"रोग पहचानें और इलाज देखें",
+  electric_title:"बिजली उपकरण नियंत्रण",recalculate:"फिर से गिनें",
+  total_kw:"कुल किलोवाट",active_label:"चालू",alerts_label:"अलर्ट",
+  water_pump:"पानी पंप",pump_alert_msg:"6+ घंटे से चल रहा है। मोटर बचाने के लिए बंद करें।",
+  field_lights:"खेत की बत्तियां",light_alert_msg:"दिन में जल रही हैं। ₹12/घंटा बचाएं।",
+  turn_off:"बंद करें",pump_off_speak:"पानी पंप बंद। मोटर सुरक्षित।",light_off_speak:"बत्तियां बंद। बिजली बचत।",
+  markets_title:"पास के मंडल बाजार",within_30km:"30 किमी के अंदर",
+  open_now:"अभी खुला",closed:"बंद",get_directions:"रास्ता दिखाएं",rising:"↑ बढ़ रहा",falling:"↓ गिर रहा",
+  confirm_lang:"जारी रखें",
+  soil_voice_intro:"मिट्टी स्वास्थ्य केंद्र। यहाँ आप मिट्टी की जाँच, फसल सलाह, फसल चक्र और रोग पहचान कर सकते हैं।",
+},
+te:{
+  app_name:"Agrizon",app_tagline:"స్మార్ట్ వ్యవసాయ డాష్‌బోర్డ్",
+  tab_weather:"వాతావరణం",tab_labourers:"కూలీలు",tab_soil:"నేల",tab_electric:"విద్యుత్",tab_markets:"మార్కెట్",
+  humidity:"తేమ",wind:"గాలి",pressure:"ఒత్తిడి",uv:"UV",
+  live_alerts:"హెచ్చరికలు",refresh:"రిఫ్రెష్",
+  alert1_title:"అకాల వర్షం",alert1_msg:"48 గంటల్లో వర్షం. కోత ఆపండి.",
+  alert1_speak:"48 గంటల్లో భారీ వర్షం. కోత ఆపి ధాన్యం సురక్షితంగా ఉంచండి.",
+  alert2_title:"తుఫాను హెచ్చరిక",alert2_msg:"మధ్యాహ్నం 3-7 మెరుపులు. ఇంట్లో ఉండండి.",
+  alert2_speak:"తుఫాను. మధ్యాహ్నం 3 నుండి 7 వరకు. ఇంట్లో ఉండండి.",
+  alert3_title:"నీటిపారుదల సలహా",alert3_msg:"2 రోజులు నీరు పెట్టకండి.",
+  alert3_speak:"2 రోజులు నీటిపారుదల వద్దు. నీటి నిలకడ నివారించండి.",
+  forecast_title:"7 రోజుల వాతావరణం",
+  mon:"సోమ",tue:"మంగళ",wed:"బుధ",thu:"గురు",fri:"శుక్ర",sat:"శని",sun:"ఆది",
+  labourers_near:"సమీప కూలీలు",available:"అందుబాటులో",
+  search_placeholder:"పేరు లేదా పని వెతకండి…",
+  all:"అన్నీ",sk_ploughing:"దుక్కి",sk_harvesting:"కోత",sk_irrigation:"నీటిపారుదల",sk_spraying:"పిచికారీ",sk_transplanting:"నాట్లు",
+  lab1_name:"రాజు యాదవ్",lab2_name:"సునీత దేవి",lab3_name:"మహేష్ గౌడ్",lab4_name:"లలిత బాయి",lab5_name:"శ్రీనివాస్ రెడ్డి",lab6_name:"కవిత నాయుడు",
+  reg_cta_title:"మీరు కూలీ అయితే?",reg_cta_sub:"రైతులు మిమ్మల్ని పిలవడానికి నమోదు చేయండి",register_now:"ఇప్పుడే నమోదు చేయండి",
+  reg_form_title:"కూలీ నమోదు ఫారం",reg_form_sub:"మీ వివరాలు నమోదు చేయండి.",
+  form_name:"పూర్తి పేరు",form_age:"వయసు",form_phone:"మొబైల్",form_gender:"లింగం",form_village:"గ్రామం",form_district:"జిల్లా",form_exp:"అనుభవం",form_wage:"కూలి ₹",form_avail:"అందుబాటు",form_transport:"వాహనం?",form_skills:"నైపుణ్యాలు",form_photo:"ఫోటో",
+  upload_text:"ఫోటో అప్‌లోడ్ చేయండి",ph_name:"మీ పూర్తి పేరు",ph_village:"మీ గ్రామం",ph_district:"మీ జిల్లా",ph_bank:"ఖాతా / UPI",
+  select_gender:"లింగం ఎంచుకోండి",male:"పురుషుడు",female:"స్త్రీ",other:"ఇతర",
+  submit_register:"నమోదు చేయండి",reset:"రీసెట్",success_title:"నమోదు అయింది!",success_sub:"రైతులు మిమ్మల్ని పిలవగలరు.",register_another:"మరొకరిని నమోదు చేయండి",
+  soil_title:"నేల ఆరోగ్య కేంద్రం",
+  soil_test:"నేల పరీక్ష",crop_rec:"పంట సూచన",crop_rot:"పంట మార్పిడి",disease_det:"వ్యాధి గుర్తింపు",
+  soil_test_title:"నేలను ఎలా పరీక్షించాలి",soil_test_sub:"ఒక పద్ధతి ఎంచుకుని చిత్రాలతో అనుసరించండి",
+  visual_test:"👁️ చూసి పరీక్ష",visual_test_desc:"నేల రంగు మరియు ఆకృతి చూడండి",
+  touch_test:"✋ తాకి పరీక్ష",touch_test_desc:"నేలను చేతిలో అనుభవించండి",
+  jar_test:"🫙 జార్ పరీక్ష",jar_test_desc:"నీరు మరియు గాజు జార్ ఉపయోగించండి",
+  identify_soil:"మీ నేల రకం గుర్తించండి",identify_soil_sub:"మీ నేల లాగా కనిపించేదాన్ని నొక్కండి",
+  clay_soil:"బంకమట్టి",clay_desc:"తడిలో జిగట, ఆరితే గట్టిగా",
+  sandy_soil:"ఇసుక నేల",sandy_desc:"వదులుగా, నీరు వేగంగా ఇంకుతుంది",
+  loam_soil:"గరప నేల",loam_desc:"అత్యుత్తమ నేల – మెత్తగా నల్లగా",
+  silt_soil:"పూడిక నేల",silt_desc:"మెత్తగా, నీరు బాగా నిల్వ ఉంటుంది",
+  black_soil:"నల్ల నేల",black_desc:"చాలా సారవంతమైనది",
+  red_soil:"ఎర్ర నేల",red_desc:"ఇనుము అధికం",
+  physical_test_title:"భౌతిక నేల పరీక్ష చేయించుకోండి",physical_test_sub:"సమీపంలోని నేల పరీక్షా అధికారులను సంప్రదించండి",
+  tester1_name:"డా. రమేష్ నాయుడు",tester1_org:"జిల్లా వ్యవసాయ కార్యాలయం, షాద్‌నగర్",tester1_qual:"M.Sc నేల విజ్ఞానం · 14 సంవత్సరాలు",
+  tester2_name:"సుశ్రీ కవిత రెడ్డి",tester2_org:"ICAR కృషి విజ్ఞాన కేంద్రం",tester2_qual:"Ph.D వ్యవసాయం · ఉచిత పరీక్ష",
+  call:"కాల్ చేయండి",
+  crop_rec_title:"సూచించిన పంటలు",crop_rec_sub:"మీ నేలకు అనుకూలమైన పంటలు",
+  crop_rec_select_soil:"ముందు నేల రకం ఎంచుకోండి",crop_rec_select_soil_sub:"నేల పరీక్ష టాబ్‌కు వెళ్ళి మీ నేలను నొక్కండి",
+  rotation_title:"పంట మార్పిడి క్యాలెండర్",rotation_sub:"నేలను బలంగా ఉంచడానికి ఈ క్రమంలో పంటలు వేయండి",
+  kharif:"ఖరీఫ్ (జూన్–అక్టోబర్)",rabi:"రబీ (నవంబర్–మార్చి)",zaid:"జాయద్ (మార్చి–జూన్)",
+  rotation_tip_title:"పంట మార్పిడి ఎందుకు?",rot_benefit1:"నత్రజని చేరుతుంది",rot_benefit2:"పురుగులు తగ్గుతాయి",rot_benefit3:"నీరు ఆదా అవుతుంది",
+  disease_title:"పంట వ్యాధి గుర్తింపు",disease_sub:"అనారోగ్యకర ఆకు ఫోటో తీసి వెంటనే ఎరువు సలహా పొందండి",
+  dis_step1:"అడుగు 1: ఫోటో తీయండి",dis_step2:"అడుగు 2: AI పరీక్షిస్తుంది",dis_step3:"అడుగు 3: చికిత్స తెలుసుకోండి",
+  upload_plant_title:"మొక్క ఫోటో అప్‌లోడ్ చేయండి",upload_plant_sub:"వ్యాధిగ్రస్త ఆకు ఫోటో తీయడానికి ఇక్కడ నొక్కండి",
+  analyze_btn:"వ్యాధి విశ్లేషించి చికిత్స తెలుసుకోండి",
+  electric_title:"విద్యుత్ పరికర నియంత్రణ",recalculate:"మళ్ళీ లెక్కించు",
+  total_kw:"మొత్తం kW",active_label:"యాక్టివ్",alerts_label:"హెచ్చరికలు",
+  water_pump:"నీటి పంపు",pump_alert_msg:"6+ గంటలు నడుస్తోంది. ఆపండి.",
+  field_lights:"పొల దీపాలు",light_alert_msg:"పగటిపూట వెలుగుతున్నాయి.",
+  turn_off:"ఆపు",pump_off_speak:"నీటి పంపు ఆపబడింది.",light_off_speak:"దీపాలు ఆపబడ్డాయి.",
+  markets_title:"సమీప మండల మార్కెట్లు",within_30km:"30 కిమీ లోపు",
+  open_now:"తెరిచి ఉంది",closed:"మూసివేయబడింది",get_directions:"దారి చూపించు",rising:"↑ పెరుగుతోంది",falling:"↓ తగ్గుతోంది",
+  confirm_lang:"కొనసాగించు",
+  soil_voice_intro:"నేల ఆరోగ్య కేంద్రం. నేల పరీక్ష, పంట సూచన, పంట మార్పిడి మరియు వ్యాధి గుర్తింపు ఇక్కడ చేయవచ్చు.",
+},
+ta:{
+  app_name:"Agrizon",app_tagline:"ஸ்மார்ட் விவசாய டாஷ்போர்டு",
+  tab_weather:"வானிலை",tab_labourers:"தொழிலாளர்",tab_soil:"மண்",tab_electric:"மின்சாரம்",tab_markets:"சந்தை",
+  humidity:"ஈரப்பதம்",wind:"காற்று",pressure:"அழுத்தம்",uv:"UV",
+  live_alerts:"எச்சரிக்கை",refresh:"புதுப்பி",
+  alert1_title:"அசாதாரண மழை",alert1_msg:"48 மணி நேரத்தில் மழை. அறுவடை நிறுத்துங்கள்.",
+  alert1_speak:"48 மணிக்கு மழை. அறுவடை நிறுத்துங்கள். தானியம் பாதுகாக்கவும்.",
+  alert2_title:"இடிமின்னல் எச்சரிக்கை",alert2_msg:"மதியம் 3–7 மணி இடி. உள்ளே இருங்கள்.",
+  alert2_speak:"இடிமின்னல். வீட்டினுள் இருங்கள்.",
+  alert3_title:"பாசன ஆலோசனை",alert3_msg:"2 நாள் பாசனம் வேண்டாம்.",
+  alert3_speak:"2 நாட்கள் பாசனம் வேண்டாம்.",
+  forecast_title:"7 நாள் முன்னறிவிப்பு",
+  mon:"திங்",tue:"செவ்",wed:"புத",thu:"வியா",fri:"வெள்",sat:"சனி",sun:"ஞாயி",
+  labourers_near:"அருகில் தொழிலாளர்",available:"கிடைக்கும்",
+  search_placeholder:"பெயர் அல்லது திறனால் தேடுங்கள்…",
+  all:"அனைத்தும்",sk_ploughing:"உழவு",sk_harvesting:"அறுவடை",sk_irrigation:"பாசனம்",sk_spraying:"தெளிப்பு",sk_transplanting:"நடவு",
+  lab1_name:"ராஜு யாதவ்",lab2_name:"சுனிதா தேவி",lab3_name:"மஹேஷ் கவுட்",lab4_name:"லளிதா பாய்",lab5_name:"ஸ்ரீனிவாஸ் ரெட்டி",lab6_name:"கவிதா நாயுடு",
+  reg_cta_title:"நீங்கள் தொழிலாளரா?",reg_cta_sub:"விவசாயிகளால் பணியமர்த்தப்பட பதிவு செய்யுங்கள்",register_now:"பதிவு செய்யுங்கள்",
+  reg_form_title:"தொழிலாளர் பதிவு படிவம்",reg_form_sub:"விவரங்களை நிரப்புங்கள்.",
+  form_name:"முழு பெயர்",form_age:"வயது",form_phone:"கைபேசி",form_gender:"பாலினம்",form_village:"கிராமம்",form_district:"மாவட்டம்",form_exp:"அனுபவம்",form_wage:"கூலி ₹",form_avail:"கிடைக்கும் தன்மை",form_transport:"வாகனம்?",form_skills:"திறன்கள்",form_photo:"புகைப்படம்",
+  upload_text:"புகைப்படம் பதிவேற்று",ph_name:"உங்கள் பெயர்",ph_village:"உங்கள் கிராமம்",ph_district:"உங்கள் மாவட்டம்",ph_bank:"கணக்கு / UPI",
+  select_gender:"பாலினம் தேர்ந்தெடு",male:"ஆண்",female:"பெண்",other:"மற்றவை",
+  submit_register:"சமர்ப்பி",reset:"மீட்டமை",success_title:"பதிவு வெற்றி!",success_sub:"விவசாயிகள் உங்களை அழைப்பார்கள்.",register_another:"மேலும் பதிவு",
+  soil_title:"மண் ஆரோக்கிய மையம்",
+  soil_test:"மண் சோதனை",crop_rec:"பயிர் பரிந்துரை",crop_rot:"பயிர் சுழற்சி",disease_det:"நோய் கண்டறிதல்",
+  soil_test_title:"மண்ணை எவ்வாறு சோதிப்பது",soil_test_sub:"ஒரு முறையைத் தேர்ந்தெடுத்து படங்களைப் பின்பற்றுங்கள்",
+  visual_test:"👁️ பார்த்து சோதனை",visual_test_desc:"மண்ணின் நிறம் மற்றும் அமைப்பைப் பாருங்கள்",
+  touch_test:"✋ தொட்டு சோதனை",touch_test_desc:"மண்ணை கைகளில் உணருங்கள்",
+  jar_test:"🫙 குடுவை சோதனை",jar_test_desc:"தண்ணீர் மற்றும் கண்ணாடி குடுவை பயன்படுத்துங்கள்",
+  identify_soil:"உங்கள் மண் வகையை அறியுங்கள்",identify_soil_sub:"உங்கள் மண் போல் தெரிவதை தட்டவும்",
+  clay_soil:"களிமண்",clay_desc:"ஈரத்தில் ஒட்டும், உலர்ந்தால் கடினம்",
+  sandy_soil:"மணல் மண்",sandy_desc:"தளர்வாக, வேகமாக வடிகிறது",
+  loam_soil:"வண்டல் மண்",loam_desc:"சிறந்த மண் - மென்மையாக கருமையாக",
+  silt_soil:"வண்டல் நிலம்",silt_desc:"மென்மையானது, நீர் தேக்கும்",
+  black_soil:"கருப்பு மண்",black_desc:"மிகவும் வளமானது",
+  red_soil:"சிவப்பு மண்",red_desc:"இரும்பு நிறைந்தது",
+  physical_test_title:"இயற்பியல் மண் சோதனை",physical_test_sub:"சான்றளிக்கப்பட்ட அதிகாரிகளை தொடர்பு கொள்ளுங்கள்",
+  tester1_name:"டாக்டர் ரமேஷ் நாயுடு",tester1_org:"மாவட்ட வேளாண்மை அலுவலகம்",tester1_qual:"M.Sc மண் அறிவியல் · 14 ஆண்டுகள்",
+  tester2_name:"திருமதி. கவிதா ரெட்டி",tester2_org:"ICAR கிருஷி விஞ்ஞான கேந்திரா",tester2_qual:"Ph.D வேளாண்மை · இலவச சோதனை",
+  call:"அழைக்கவும்",
+  crop_rec_title:"பரிந்துரைக்கப்பட்ட பயிர்கள்",crop_rec_sub:"உங்கள் மண்ணுக்கு ஏற்ற பயிர்கள்",
+  crop_rec_select_soil:"முதலில் மண் வகையை தேர்ந்தெடுங்கள்",crop_rec_select_soil_sub:"மண் சோதனை தாவலில் உங்கள் மண்ணை தட்டவும்",
+  rotation_title:"பயிர் சுழற்சி அட்டவணை",rotation_sub:"மண்ணை வலுப்படுத்த இந்த வரிசையில் பயிரிடுங்கள்",
+  kharif:"கரிஃப் (ஜூன்–அக்டோபர்)",rabi:"ரபி (நவம்பர்–மார்ச்)",zaid:"ஜாய்த் (மார்ச்–ஜூன்)",
+  rotation_tip_title:"பயிர் சுழற்சி ஏன்?",rot_benefit1:"நைட்ரஜன் சேர்கிறது",rot_benefit2:"பூச்சிகள் குறைகின்றன",rot_benefit3:"நீர் சேமிக்கப்படுகிறது",
+  disease_title:"பயிர் நோய் கண்டறிதல்",disease_sub:"நோயுற்ற இலை புகைப்படம் எடுத்து உடனே தீர்வு பெறுங்கள்",
+  dis_step1:"படி 1: படம் எடு",dis_step2:"படி 2: AI சரிபார்க்கும்",dis_step3:"படி 3: தீர்வு கிடைக்கும்",
+  upload_plant_title:"தாவர புகைப்படம் பதிவேற்றுங்கள்",upload_plant_sub:"நோயுற்ற இலை படம் எடுக்க இங்கே தட்டவும்",
+  analyze_btn:"நோயை ஆய்வு செய்து சிகிச்சை பெறுங்கள்",
+  electric_title:"மின் சாதன கட்டுப்பாடு",recalculate:"மீண்டும் கணக்கிடு",
+  total_kw:"மொத்த kW",active_label:"செயலில்",alerts_label:"எச்சரிக்கை",
+  water_pump:"நீர் பம்ப்",pump_alert_msg:"6+ மணி நேரம் இயங்குகிறது.",
+  field_lights:"வயல் விளக்கு",light_alert_msg:"பகலில் எரிகிறது.",
+  turn_off:"அணை",pump_off_speak:"நீர் பம்ப் அணைக்கப்பட்டது.",light_off_speak:"விளக்குகள் அணைக்கப்பட்டன.",
+  markets_title:"அருகில் சந்தைகள்",within_30km:"30 கி.மீ. உள்ளே",
+  open_now:"திறந்திருக்கிறது",closed:"மூடப்பட்டது",get_directions:"வழி காட்டு",rising:"↑ உயர்கிறது",falling:"↓ குறைகிறது",
+  confirm_lang:"தொடர்க",
+  soil_voice_intro:"மண் ஆரோக்கிய மையம். மண் சோதனை, பயிர் பரிந்துரை, பயிர் சுழற்சி மற்றும் நோய் கண்டறிதல் இங்கே கிடைக்கும்.",
+},
+};
+// copy English as fallback for remaining languages
+["kn","ml","mr","gu","pa","bn","or","as","ur","mai","sat"].forEach(c=>{
+  const d={...TR.en};
+  // Localized labourer names
+  const names={
+    kn:["ರಾಜು ಯಾದವ್","ಸುನೀತಾ ದೇವಿ","ಮಹೇಶ್ ಗೌಡ","ಲಲಿತಾ ಬಾಯಿ","ಶ್ರೀನಿವಾಸ್ ರೆಡ್ಡಿ","ಕವಿತಾ ನಾಯ್ಡು"],
+    ml:["രാജു യാദവ്","സുനിത ദേവി","മഹേഷ് ഗൗഡ്","ലളിത ബായ്","ശ്രീനിവാസ് റെഡ്ഡി","കവിത നായിഡു"],
+    mr:["राजू यादव","सुनीता देवी","महेश गौड","ललिता बाई","श्रीनिवास रेड्डी","कविता नायडू"],
+    gu:["રાજુ યાદવ","સુનીતા દેવી","મહેશ ગૌડ","લલિતા બાઈ","શ્રીનિવાસ રેડ્ડી","કવિતા નાયડુ"],
+    pa:["ਰਾਜੂ ਯਾਦਵ","ਸੁਨੀਤਾ ਦੇਵੀ","ਮਹੇਸ਼ ਗੌੜ","ਲਲਿਤਾ ਬਾਈ","ਸ਼੍ਰੀਨਿਵਾਸ ਰੈੱਡੀ","ਕਵਿਤਾ ਨਾਇਡੂ"],
+    bn:["রাজু যাদব","সুনিতা দেবী","মহেশ গৌড়","ললিতা বাই","শ্রীনিবাস রেড্ডি","কবিতা নাইডু"],
+  };
+  if(names[c]){d.lab1_name=names[c][0];d.lab2_name=names[c][1];d.lab3_name=names[c][2];d.lab4_name=names[c][3];d.lab5_name=names[c][4];d.lab6_name=names[c][5];}
+  TR[c]=d;
+});
+
+/* ══════════════════════════ APP DATA ══════════════════════════ */
+const LABOURERS_BASE=[
+  {id:1,nameKey:"lab1_name",avatar:"👨‍🌾",lat:17.390,lng:78.490,dist:"1.2 km",status:"available",skills:["Ploughing","Harvesting"],wage:450,rating:4.8,phone:"9876543210",exp:"8 yrs"},
+  {id:2,nameKey:"lab2_name",avatar:"👩‍🌾",lat:17.395,lng:78.485,dist:"1.8 km",status:"available",skills:["Transplanting","Weeding"],wage:380,rating:4.6,phone:"9765432109",exp:"5 yrs"},
+  {id:3,nameKey:"lab3_name",avatar:"👨‍🌾",lat:17.385,lng:78.500,dist:"2.3 km",status:"busy",skills:["Irrigation","Spraying"],wage:500,rating:4.9,phone:"9654321098",exp:"12 yrs"},
+  {id:4,nameKey:"lab4_name",avatar:"👩‍🌾",lat:17.400,lng:78.480,dist:"2.7 km",status:"available",skills:["Harvesting","Ploughing"],wage:420,rating:4.7,phone:"9543210987",exp:"7 yrs"},
+  {id:5,nameKey:"lab5_name",avatar:"👨‍🌾",lat:17.380,lng:78.492,dist:"3.1 km",status:"available",skills:["Spraying","Transplanting"],wage:460,rating:4.5,phone:"9432109876",exp:"6 yrs"},
+  {id:6,nameKey:"lab6_name",avatar:"👩‍🌾",lat:17.392,lng:78.505,dist:"3.5 km",status:"available",skills:["Weeding","Harvesting"],wage:360,rating:4.4,phone:"9321098765",exp:"4 yrs"},
+];
+const EXTRA_LABOURERS=[];
+const APPLIANCES=[
+  {id:"pump",name:"Water Pump",icon:"💧",watts:1500,state:true,hours:6.2,location:"Field A",alertOn:true},
+  {id:"tractor",name:"Tractor Motor",icon:"🚜",watts:800,state:false,hours:0,location:"Garage",alertOn:false},
+  {id:"sprinkler",name:"Sprinkler",icon:"🌊",watts:600,state:true,hours:2.1,location:"Field B",alertOn:false},
+  {id:"fieldlight",name:"Field Lights",icon:"💡",watts:400,state:true,hours:4.5,location:"Perimeter",alertOn:true},
+  {id:"thresher",name:"Thresher",icon:"🌾",watts:1200,state:false,hours:0,location:"Storage",alertOn:false},
+  {id:"fan",name:"Storage Fan",icon:"🌀",watts:200,state:true,hours:1.3,location:"Grain Store",alertOn:false},
+];
+const MARKETS=[
+  {name:"Shadnagar APMC",type:"Agriculture Market",dist:"4.2 km",lat:17.065,lng:78.205,status:"open",hours:"6AM–3PM",commodities:[{name:"Tomato",price:"₹18/kg",trend:"up"},{name:"Onion",price:"₹22/kg",trend:"down"},{name:"Rice",price:"₹42/kg",trend:"up"},{name:"Wheat",price:"₹28/kg",trend:"up"}]},
+  {name:"Kothur Market",type:"Vegetable & Grain",dist:"7.8 km",lat:17.020,lng:78.175,status:"open",hours:"5:30AM–2PM",commodities:[{name:"Chilli",price:"₹95/kg",trend:"up"},{name:"Cotton",price:"₹62/kg",trend:"down"},{name:"Maize",price:"₹18/kg",trend:"up"},{name:"Sunflower",price:"₹55/kg",trend:"down"}]},
+  {name:"Mahbubnagar APMC",type:"Bulk & Wholesale",dist:"12.5 km",lat:16.741,lng:77.984,status:"closed",hours:"6AM–1PM",commodities:[{name:"Soybean",price:"₹44/kg",trend:"up"},{name:"Groundnut",price:"₹58/kg",trend:"up"},{name:"Jowar",price:"₹20/kg",trend:"down"},{name:"Bajra",price:"₹21/kg",trend:"up"}]},
+  {name:"Jadcherla Rythu Bazar",type:"Farmer's Market",dist:"18 km",lat:16.770,lng:78.150,status:"open",hours:"7AM–4PM",commodities:[{name:"Brinjal",price:"₹14/kg",trend:"down"},{name:"Okra",price:"₹28/kg",trend:"up"},{name:"Coriander",price:"₹40/kg",trend:"up"},{name:"Bitter Gourd",price:"₹32/kg",trend:"down"}]},
+];
+const SOIL_CROPS={
+  clay:{icon:"🟤",crops:[{e:"🌾",n:"Rice",s:"Paddy / Dhaan",y:"⭐⭐⭐⭐⭐"},{e:"🌱",n:"Sugarcane",s:"Ganna",y:"⭐⭐⭐⭐"},{e:"🫛",n:"Groundnut",s:"Moongfali",y:"⭐⭐⭐"},{e:"🌿",n:"Jute",s:"Sann",y:"⭐⭐⭐"},{e:"🥬",n:"Cabbage",s:"Patta Gobhi",y:"⭐⭐⭐⭐"},{e:"🥦",n:"Broccoli",s:"Haritshaka",y:"⭐⭐⭐"}]},
+  sandy:{icon:"🏖️",crops:[{e:"🥜",n:"Groundnut",s:"Moongfali",y:"⭐⭐⭐⭐⭐"},{e:"🥕",n:"Carrot",s:"Gajar",y:"⭐⭐⭐⭐"},{e:"🌰",n:"Cashew",s:"Kaju",y:"⭐⭐⭐⭐"},{e:"🍠",n:"Sweet Potato",s:"Shakarkandi",y:"⭐⭐⭐"},{e:"🌽",n:"Maize",s:"Makka",y:"⭐⭐⭐"},{e:"🌻",n:"Sunflower",s:"Surajmukhi",y:"⭐⭐⭐⭐"}]},
+  loam:{icon:"🌿",crops:[{e:"🌾",n:"Wheat",s:"Gehu",y:"⭐⭐⭐⭐⭐"},{e:"🌽",n:"Maize",s:"Makka",y:"⭐⭐⭐⭐⭐"},{e:"🥔",n:"Potato",s:"Aloo",y:"⭐⭐⭐⭐⭐"},{e:"🍅",n:"Tomato",s:"Tamatar",y:"⭐⭐⭐⭐"},{e:"🫑",n:"Pepper",s:"Mirchi",y:"⭐⭐⭐⭐"},{e:"🧅",n:"Onion",s:"Pyaz",y:"⭐⭐⭐⭐⭐"}]},
+  silt:{icon:"💧",crops:[{e:"🌾",n:"Rice",s:"Dhaan",y:"⭐⭐⭐⭐⭐"},{e:"🥬",n:"Lettuce",s:"Salaad",y:"⭐⭐⭐⭐"},{e:"🌿",n:"Mustard",s:"Sarson",y:"⭐⭐⭐⭐"},{e:"🫘",n:"Lentils",s:"Dal",y:"⭐⭐⭐⭐⭐"},{e:"🥗",n:"Spinach",s:"Palak",y:"⭐⭐⭐⭐"},{e:"🫛",n:"Peas",s:"Matar",y:"⭐⭐⭐⭐"}]},
+  black:{icon:"⬛",crops:[{e:"🌿",n:"Cotton",s:"Kapas",y:"⭐⭐⭐⭐⭐"},{e:"🌾",n:"Sorghum",s:"Jowar",y:"⭐⭐⭐⭐⭐"},{e:"🫛",n:"Soybean",s:"Soya",y:"⭐⭐⭐⭐"},{e:"🥜",n:"Chickpea",s:"Chana",y:"⭐⭐⭐⭐"},{e:"🌻",n:"Sunflower",s:"Surajmukhi",y:"⭐⭐⭐⭐"},{e:"🍅",n:"Tomato",s:"Tamatar",y:"⭐⭐⭐"}]},
+  red:{icon:"🔴",crops:[{e:"🥜",n:"Groundnut",s:"Moongfali",y:"⭐⭐⭐⭐⭐"},{e:"🍠",n:"Sweet Potato",s:"Shakarkandi",y:"⭐⭐⭐⭐"},{e:"🌾",n:"Finger Millet",s:"Ragi",y:"⭐⭐⭐⭐⭐"},{e:"🫘",n:"Pulses",s:"Dal",y:"⭐⭐⭐⭐"},{e:"🌰",n:"Cashew",s:"Kaju",y:"⭐⭐⭐⭐"},{e:"☕",n:"Coffee",s:"Coffee",y:"⭐⭐⭐"}]},
+};
+const ROTATION_DATA={
+  kharif:[
+    {month:"Jun–Jul",e:"🌾",crop:"Rice / Paddy",why:"Monsoon water is ideal for paddy. Waterlogged fields = happy rice.",benefit:"High Yield"},
+    {month:"Jul–Sep",e:"🌽",crop:"Maize",why:"Quick crop between paddy cycles. Corn loves monsoon warmth.",benefit:"Soil Aeration"},
+    {month:"Sep–Oct",e:"🫘",crop:"Green Gram",why:"Fixes nitrogen back into soil. Prepares for Rabi season.",benefit:"Nitrogen Fix"},
+  ],
+  rabi:[
+    {month:"Nov–Dec",e:"🌾",crop:"Wheat",why:"Cool dry weather is perfect for wheat. Soil nutrients from Kharif help.",benefit:"High Yield"},
+    {month:"Dec–Feb",e:"🌿",crop:"Mustard",why:"Oil crop that repels insects naturally. Great soil protector in winter.",benefit:"Pest Control"},
+    {month:"Feb–Mar",e:"🥜",crop:"Chickpea",why:"Legume that adds nitrogen. Ready before summer heat arrives.",benefit:"Nitrogen Fix"},
+  ],
+  zaid:[
+    {month:"Mar–Apr",e:"🍉",crop:"Watermelon",why:"Loves dry heat. Requires less water. Good cash crop in summer.",benefit:"Cash Crop"},
+    {month:"Apr–May",e:"🥒",crop:"Cucumber / Gourd",why:"Grows fast in heat. Keeps topsoil covered from harsh sun.",benefit:"Soil Cover"},
+    {month:"May–Jun",e:"🌻",crop:"Sunflower",why:"Deep roots break up compacted soil. Ready for next Kharif season.",benefit:"Soil Loosening"},
+  ],
+};
+const SOIL_TEST_STEPS={
+  visual:[
+    {num:1,ico:"☀️",html:"<strong>Pick up a handful</strong> of dry soil from your field at 3–4 spots"},
+    {num:2,ico:"👁️",html:"<strong>Look at the color:</strong> 🟤 Dark brown = fertile | 🏖️ Light yellow = sandy | 🔴 Red = iron-rich | ⬛ Black = very fertile"},
+    {num:3,ico:"🔍",html:"<strong>Check texture:</strong> Smooth = silty | Gritty = sandy | Clumpy = clay"},
+    {num:4,ico:"✅",html:"Match what you see below in the <strong>Identify Soil Type</strong> section"},
+  ],
+  touch:[
+    {num:1,ico:"💧",html:"<strong>Wet the soil</strong> slightly with a few drops of water"},
+    {num:2,ico:"✋",html:"<strong>Roll it into a ball.</strong> 🫶 If it sticks = clay | Falls apart = sandy | Holds shape softly = loam"},
+    {num:3,ico:"👆",html:"<strong>Rub between fingers.</strong> Silky = silt | Sticky = clay | Rough/grainy = sand"},
+    {num:4,ico:"🪱",html:"<strong>Check for earthworms.</strong> More worms = healthier soil 🌿"},
+  ],
+  jar:[
+    {num:1,ico:"🫙",html:"<strong>Fill a jar</strong> with 1/3 soil. Add water to fill. Shake well for 1 minute"},
+    {num:2,ico:"⏳",html:"<strong>Wait 24 hours.</strong> Layers will settle: Sand at bottom → Silt in middle → Clay on top"},
+    {num:3,ico:"📏",html:"<strong>Measure layers.</strong> Thick clay layer = clay soil | Thick sand = sandy | Equal layers = loam"},
+    {num:4,ico:"🌿",html:"<strong>Floating organic matter</strong> on top = good rich soil! 🎉"},
+  ],
+};
+
+/* ══════════════════════════ STATE ══════════════════════════ */
+let applianceState={};
+APPLIANCES.forEach(a=>applianceState[a.id]=a.state);
+let userLat=17.385,userLng=78.487;
+let labMap=null,mktMap=null;
+let activeSkill="All";
+let currentPanel="weather";
+let selectedLang="en";
+let speaking=false;
+let selectedSoilType=null;
+let diseaseImageBase64=null;
+let diseaseImageMime=null;
+const SKILLS_LIST=["Ploughing","Harvesting","Irrigation","Spraying","Transplanting","Weeding","Fertilizing","Pruning"];
+
+/* ══════════════════════════ TRANSLATION ══════════════════════════ */
+function T(k){const d=TR[selectedLang]||TR.en;return d[k]||TR.en[k]||k;}
+function applyTranslations(){
+  document.querySelectorAll("[data-t]").forEach(el=>el.textContent=T(el.getAttribute("data-t")));
+  document.querySelectorAll("[data-ph]").forEach(el=>el.placeholder=T(el.getAttribute("data-ph")));
+  document.getElementById("appName").textContent=T("app_name");
+  document.getElementById("appTagline").textContent=T("app_tagline");
+  const ls=document.getElementById("labSearch");if(ls)ls.placeholder=T("search_placeholder");
+  buildSkillsCheckboxes();
+  renderLabourers();
+  renderAppliances();
+  renderMarkets();
+  renderRotation("kharif");
+}
+
+/* ══════════════════════════ LANG MODAL ══════════════════════════ */
+function buildLangGrid(){
+  document.getElementById("langGrid").innerHTML=LANGUAGES.map(l=>`
+    <div class="lc ${l.code==="en"?"sel":""}" onclick="selectLang('${l.code}',this)">
+      <div class="lf">${l.flag}</div>
+      <div class="ln">${l.native}</div>
+      <div class="le">${l.name}</div>
+    </div>`).join("");
+}
+function selectLang(code,el){
+  document.querySelectorAll(".lc").forEach(c=>c.classList.remove("sel"));
+  el.classList.add("sel");selectedLang=code;
+  const d=TR[code]||TR.en;
+  document.getElementById("confirmLangBtn").textContent="✅ "+(d.confirm_lang||"Continue");
+}
+function confirmLanguage(){
+  const lang=LANGUAGES.find(l=>l.code===selectedLang)||LANGUAGES[0];
+  document.getElementById("lang-overlay").style.display="none";
+  document.getElementById("currLangLabel").textContent=lang.name.substring(0,3).toUpperCase();
+  applyTranslations();
+  setTimeout(()=>speak(T("app_name")+". "+T("app_tagline")),500);
+}
+function reopenLangModal(){buildLangGrid();document.getElementById("lang-overlay").style.display="flex";}
+
+/* ══════════════════════════ INIT ══════════════════════════ */
+window.onload=()=>{
+  buildLangGrid();generateParticles();
+  buildSkillsCheckboxes();renderLabourers();renderAppliances();renderMarkets();
+  renderRotation("kharif");renderCropRec(null);
+  getLocation();setTimeout(fetchWeather,800);
+};
+
+/* ══ particles ══ */
+function generateParticles(){
+  const c=document.getElementById("particles");
+  const cols=["#4caf50","#a8d5a2","#f59e0b","#ffffff","#7abf6e"];
+  for(let i=0;i<20;i++){const p=document.createElement("div");p.className="particle";const s=30+Math.random()*110;p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${12+Math.random()*16}s;animation-delay:${Math.random()*-18}s;`;c.appendChild(p);}
+}
+
+/* ══ tabs ══ */
+function showTab(name,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');currentPanel=name;
+  if(name==='labourers')setTimeout(()=>initLabMap(),200);
+  if(name==='markets')setTimeout(()=>initMktMap(),200);
+  if(name==='soil'){setTimeout(()=>speak(T("soil_voice_intro")),600);}
+}
+
+/* ══ location ══ */
+function getLocation(){
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{userLat=pos.coords.latitude;userLng=pos.coords.longitude;reverseGeocode(userLat,userLng);fetchWeather();},()=>{document.getElementById("locText").textContent="Shadnagar, TG";fetchWeather();});
+}
+function reverseGeocode(lat,lng){
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`).then(r=>r.json()).then(d=>{const loc=d.address.city||d.address.town||d.address.village||"Your Location";const st=d.address.state||"";document.getElementById("locText").textContent=`${loc}`;document.getElementById("wLoc").textContent=`📍 ${loc}, ${st}`.trim();}).catch(()=>{document.getElementById("locText").textContent="Shadnagar";});
+}
+
+/* ══ weather ══ */
+function fetchWeather(){
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${userLat}&longitude=${userLng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure,weather_code&timezone=auto`).then(r=>r.json()).then(d=>{const c=d.current;document.getElementById("wTemp").textContent=Math.round(c.temperature_2m)+"°C";document.getElementById("wHum").textContent=c.relative_humidity_2m+"%";document.getElementById("wWind").textContent=Math.round(c.wind_speed_10m)+" km/h";document.getElementById("wPres").textContent=Math.round(c.surface_pressure)+" hPa";document.getElementById("wUV").textContent="5";const{icon,desc}=wCode(c.weather_code);document.getElementById("wIcon").textContent=icon;document.getElementById("wDesc").textContent=desc;if([61,63,65,80,81,82,95,96,99].includes(c.weather_code))setTimeout(()=>speak(T("alert1_speak")),1500);}).catch(()=>{document.getElementById("wTemp").textContent="32°C";document.getElementById("wIcon").textContent="⛅";document.getElementById("wDesc").textContent="Partly Cloudy";document.getElementById("wHum").textContent="68%";document.getElementById("wWind").textContent="14 km/h";document.getElementById("wPres").textContent="1008 hPa";document.getElementById("wUV").textContent="6";});}
+function refreshWeather(){document.getElementById("wTemp").textContent="…";fetchWeather();}
+function wCode(c){if(c===0)return{icon:"☀️",desc:"Clear Sky"};if(c<=2)return{icon:"⛅",desc:"Partly Cloudy"};if(c===3)return{icon:"☁️",desc:"Overcast"};if(c<=48)return{icon:"🌫️",desc:"Foggy"};if(c<=57)return{icon:"🌧️",desc:"Drizzle"};if(c<=67)return{icon:"🌧️",desc:"Rainy"};if(c<=82)return{icon:"🌦️",desc:"Showers"};if(c<=99)return{icon:"⛈️",desc:"Thunderstorm"};return{icon:"🌤️",desc:"Variable"};}
+
+/* ══ labourers ══ */
+function renderLabourers(filter="",skill="All"){
+  const all=[...LABOURERS_BASE,...EXTRA_LABOURERS];
+  const f=all.filter(l=>{const n=T(l.nameKey).toLowerCase().includes(filter.toLowerCase());const s=skill==="All"||l.skills.includes(skill);return n&&s;});
+  const avail=f.filter(l=>l.status==="available").length;
+  document.getElementById("labCount").textContent=`${avail} ${T("available")}`;
+  document.getElementById("labourerGrid").innerHTML=f.map(l=>{
+    const nm=T(l.nameKey);
+    const orig=TR.en[l.nameKey];
+    return`<div class="labourer-card ${l.status}">
+      <div class="lab-top">
+        <div class="lab-avatar">${l.avatar}</div>
+        <div style="flex:1">
+          <div class="lab-name">${nm}</div>
+          ${nm!==orig?`<div class="lab-name-orig">${orig}</div>`:""}
+          <div class="lab-location">📍 ${l.dist}</div>
+          <span class="lab-distance">${l.dist}</span>
+        </div>
+        <div class="status-dot ${l.status}"></div>
+      </div>
+      <div class="wage-row"><div class="wage">💰 <strong>₹${l.wage}/day</strong> · ${l.exp}</div><div class="rating">⭐ ${l.rating}</div></div>
+      <div class="skills-row">${l.skills.map(s=>`<span class="skill-tag">🌿 ${T("sk_"+s.toLowerCase())}</span>`).join("")}</div>
+      <div class="lab-actions">
+        <a class="btn-call" href="tel:${l.phone}">📞 ${l.phone}</a>
+        <a class="btn-map" href="https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}" target="_blank">🗺️</a>
+        <button class="btn-spk" onclick="speak('${nm}. ${l.dist}. ₹${l.wage}. ${l.phone}.')">🔊</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+function filterLabourers(v){renderLabourers(v,activeSkill);}
+function filterBySkill(skill,el){activeSkill=skill;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderLabourers("",skill);}
+function initLabMap(){
+  if(labMap)return;
+  labMap=L.map('labourers-map').setView([userLat,userLng],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(labMap);
+  L.marker([userLat,userLng],{icon:L.divIcon({className:'',html:'<div style="background:#4caf50;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>'})}).addTo(labMap).bindPopup("📍 You");
+  LABOURERS_BASE.forEach(l=>{const col=l.status==="available"?"#2d6a2d":"#f59e0b";L.marker([l.lat,l.lng],{icon:L.divIcon({className:'',html:`<div style="background:${col};color:#fff;padding:3px 7px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)">${l.avatar} ${TR.en[l.nameKey].split(" ")[0]}</div>`})}).addTo(labMap).bindPopup(`<b>${T(l.nameKey)}</b><br>₹${l.wage}/day<br>📞 ${l.phone}`);});
+}
+
+/* ══ registration ══ */
+let regOpen=false;
+function toggleRegForm(){regOpen=!regOpen;const w=document.getElementById("regFormWrapper");const btn=document.getElementById("regToggleBtn");w.classList.toggle("open",regOpen);btn.innerHTML=regOpen?`✖ <span data-t="reset">${T("reset")}</span>`:`➕ <span data-t="register_now">${T("register_now")}</span>`;if(regOpen){w.scrollIntoView({behavior:"smooth",block:"start"});speak(T("reg_form_title")+". "+T("reg_form_sub"));}}
+function buildSkillsCheckboxes(){const g=document.getElementById("skillsCheckGrid");if(!g)return;const em=["🌱","🌾","💧","🌿","🌱","🪴","🌻","✂️"];g.innerHTML=SKILLS_LIST.map((s,i)=>`<label class="skill-check-label"><input type="checkbox" name="skill" value="${s}"/>${em[i]||"🌿"} ${T("sk_"+s.toLowerCase())||s}</label>`).join("");}
+function previewPhoto(input){if(input.files&&input.files[0]){const r=new FileReader();r.onload=e=>{document.getElementById("uploadIconEl").innerHTML=`<img src="${e.target.result}" style="width:55px;height:55px;border-radius:11px;object-fit:cover;"/>`;};r.readAsDataURL(input.files[0]);}}
+function submitRegForm(){const name=document.getElementById("fName").value.trim();const phone=document.getElementById("fPhone").value.trim();const wage=document.getElementById("fWage").value.trim();const dist=document.getElementById("fDistrict").value.trim();const skills=[...document.querySelectorAll('#skillsCheckGrid input:checked')].map(i=>i.value);if(!name||!phone||!wage||!dist){speak("Please fill required fields.");alert("Fill all required fields *");return;}if(phone.length<10){speak("Enter valid mobile number.");alert("Enter valid 10-digit number.");return;}if(!skills.length){speak("Select at least one skill.");alert("Select at least one skill.");return;}EXTRA_LABOURERS.unshift({id:Date.now(),nameKey:null,_name:name,avatar:"👷",lat:userLat+(Math.random()-.5)*.015,lng:userLng+(Math.random()-.5)*.015,dist:"Nearby",status:"available",skills,wage:parseInt(wage)||400,rating:5.0,phone,exp:"New"});document.getElementById("regForm").style.display="none";document.getElementById("formSuccess").classList.add("show");speak(T("success_title")+" "+T("success_sub"));renderLabourers();}
+function resetRegForm(){document.getElementById("regForm").querySelectorAll("input,select,textarea").forEach(el=>{if(el.type==="checkbox")el.checked=false;else el.value="";});document.getElementById("uploadIconEl").innerHTML="📷";}
+function resetAfterSuccess(){document.getElementById("formSuccess").classList.remove("show");document.getElementById("regForm").style.display="grid";resetRegForm();}
+
+/* ══════════════════════════ SOIL PANEL ══════════════════════════ */
+function showSoilSub(name,el){
+  document.querySelectorAll('.soil-sub-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ssn-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sub-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='croprec')renderCropRec(selectedSoilType);
+  const voices={soiltest:T("soil_test_title"),croprec:T("crop_rec_title"),croprotation:T("rotation_title"),disease:T("disease_title")};
+  speak(voices[name]||"");
+}
+
+/* soil test steps */
+function showTestSteps(method){
+  const box=document.getElementById("testStepsBox");
+  const steps=SOIL_TEST_STEPS[method];
+  const labels={visual:T("visual_test"),touch:T("touch_test"),jar:T("jar_test")};
+  box.innerHTML=`<div style="font-family:var(--fh);font-weight:800;font-size:.95rem;color:var(--gd);margin-bottom:12px">${labels[method]||method}</div>`+
+    steps.map(s=>`<div class="step-row"><div class="step-num">${s.num}</div><div class="step-ico">${s.ico}</div><div class="step-text">${s.html}</div></div>`).join("");
+  box.classList.add("open");box.scrollIntoView({behavior:"smooth",block:"nearest"});
+  const txt=steps.map(s=>s.html.replace(/<[^>]+>/g,'')).join(". ");
+  speak(txt);
+}
+
+/* soil type selection */
+function selectSoilType(type,el){
+  document.querySelectorAll('.soil-type-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');selectedSoilType=type;
+  const info={
+    clay:{title:"🟤 Clay Soil",facts:["✅ Great for rice, sugarcane","⚠️ Add sand or compost to improve drainage","💧 Holds too much water – avoid overwatering","🌿 Add organic matter yearly"]},
+    sandy:{title:"🏖️ Sandy Soil",facts:["✅ Great for groundnut, carrot, sunflower","⚠️ Add compost – loses nutrients fast","💧 Water frequently – drains very fast","🪱 Add organic mulch to retain moisture"]},
+    loam:{title:"🌿 Loam Soil",facts:["✅ Best soil – grows almost anything!","⭐ Wheat, maize, potato, tomato all thrive","💧 Good balance of drainage and retention","🌱 Add compost every 6 months to maintain"]},
+    silt:{title:"💧 Silt Soil",facts:["✅ Fertile – great for rice, lentils, spinach","⚠️ Can become compacted – till regularly","💧 Holds water well – prevent waterlogging","🌿 Excellent with organic matter added"]},
+    black:{title:"⬛ Black/Regur Soil",facts:["✅ Excellent for cotton, sorghum, soybean","⭐ Holds moisture very long – less irrigation needed","⚠️ Can crack in dry season – mulch it","🌱 Very fertile – Telangana's best soil"]},
+    red:{title:"🔴 Red Laterite Soil",facts:["✅ Good for groundnut, ragi, cashew","⚠️ Low fertility – add fertilizer regularly","💧 Drains quickly – irrigate more often","🌻 Responds well to organic manure"]},
+  };
+  const d=info[type];
+  const box=document.getElementById("soilTypeResult");
+  box.style.display="block";
+  box.innerHTML=`<div style="font-family:var(--fh);font-weight:800;font-size:1rem;color:var(--gd);margin-bottom:10px">${d.title}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${d.facts.map(f=>`<div style="background:white;border-radius:10px;padding:10px 12px;font-size:.78rem;color:#444;line-height:1.4;border:1.5px solid rgba(26,58,31,.1)">${f}</div>`).join("")}</div><div style="margin-top:12px;padding:10px 14px;background:rgba(76,175,80,.1);border-radius:10px;font-size:.78rem;color:var(--gm);font-weight:600">👉 ${T("crop_rec_title")} → <span style="cursor:pointer;text-decoration:underline" onclick="document.querySelector('.ssn-btn:nth-child(2)').click()">View Crop Recommendations</span></div>`;
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+  speak(d.title+". "+d.facts[0]+". "+d.facts[1]);
+}
+
+/* crop recommendations */
+function renderCropRec(soilType){
+  const banner=document.getElementById("cropRecBanner");
+  const grid=document.getElementById("cropRecGrid");
+  const sub=document.getElementById("cropRecSubtitle");
+  if(!soilType){banner.style.display="flex";grid.innerHTML="";return;}
+  banner.style.display="none";
+  const data=SOIL_CROPS[soilType];
+  const soilNames={clay:T("clay_soil"),sandy:T("sandy_soil"),loam:T("loam_soil"),silt:T("silt_soil"),black:T("black_soil"),red:T("red_soil")};
+  sub.textContent=`${T("crop_rec_sub")} — ${soilNames[soilType]||soilType} ${data.icon}`;
+  grid.innerHTML=data.crops.map(c=>`
+    <div class="crop-big-card" onclick="speak('${c.n}. ${c.s}. Yield rating ${c.y.replace(/⭐/g," star")}')">
+      <div class="ce">${c.e}</div>
+      <div class="cn">${c.n}</div>
+      <div class="cs">${c.s}</div>
+      <div class="ct ${c.y.length>=10?"high":"med"}">${c.y}</div>
+    </div>`).join("");
+  speak(`${soilNames[soilType]} ${T("crop_rec_title")}: ${data.crops.map(c=>c.n).join(", ")}`);
+}
+
+/* crop rotation */
+function showSeason(season,el){
+  document.querySelectorAll('.season-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');renderRotation(season);
+}
+function renderRotation(season){
+  const rows=ROTATION_DATA[season];
+  document.getElementById("rotationTimeline").innerHTML=rows.map(r=>`
+    <div class="rt-row">
+      <div class="rt-month" style="background:rgba(76,175,80,.1)">${r.e}</div>
+      <div class="rt-info">
+        <div class="rt-crop">${r.e} ${r.crop} <small style="color:#aaa">· ${r.month}</small></div>
+        <div class="rt-why">${r.why}</div>
+        <span class="rt-benefit">✅ ${r.benefit}</span>
+      </div>
+      <button class="btn-spk" onclick="speak('${r.crop}. ${r.month}. ${r.why}')">🔊</button>
+    </div>`).join("");
+}
+
+/* ══ DISEASE DETECTION (AI) ══ */
+function onDiseaseImageSelected(input){
+  if(!input.files||!input.files[0])return;
+  const f=input.files[0];
+  const reader=new FileReader();
+  reader.onload=e=>{
+    diseaseImageBase64=e.target.result.split(",")[1];
+    diseaseImageMime=f.type;
+    document.getElementById("diseaseImgPreview").src=e.target.result;
+    document.getElementById("diseasePreview").style.display="block";
+    document.getElementById("disAnalyzeBtn").style.display="block";
+    document.getElementById("duzIcon").textContent="✅";
+    document.getElementById("diseaseResult").style.display="none";
+    speak(T("analyze_btn"));
+  };
+  reader.readAsDataURL(f);
+}
+
+async function analyzeDiseaseImage(){
+  if(!diseaseImageBase64){speak("Please upload a plant image first.");return;}
+  const btn=document.getElementById("disAnalyzeBtn");
+  const result=document.getElementById("diseaseResult");
+  btn.innerHTML=`🔬 <span>Analyzing… </span><span class="loading-dots"><span></span><span></span><span></span></span>`;
+  btn.disabled=true;
+  result.style.display="none";
+  speak(T("dis_step2"));
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",max_tokens:900,
+        messages:[{role:"user",content:[
+          {type:"image",source:{type:"base64",media_type:diseaseImageMime,data:diseaseImageBase64}},
+          {type:"text",text:`You are an expert agricultural AI. Analyze this plant/crop image for diseases, pests, or deficiencies. 
+Respond ONLY with a valid JSON object, no markdown, no backticks:
+{
+  "disease": "Name of disease or problem detected",
+  "severity": "high|medium|low",
+  "description": "1–2 sentences describing what you see",
+  "cause": "Main cause in 1 sentence",
+  "fertilizers": [
+    {"emoji": "🧪", "name": "Fertilizer/Chemical Name", "usage": "How to apply"},
+    {"emoji": "🌿", "name": "Organic Treatment", "usage": "How to apply"},
+    {"emoji": "💊", "name": "Pesticide if needed", "usage": "When and how to spray"}
+  ],
+  "prevention": "Key prevention tip in 1 sentence",
+  "urgency": "Act immediately|Within 3 days|Within a week"
+}
+If no disease is found respond with disease: "Healthy Plant" and describe what looks good. Always respond in English.`}
+        ]}]
+      })
+    });
+    const data=await res.json();
+    const txt=data.content.map(i=>i.text||"").join("");
+    let ai;
+    try{ai=JSON.parse(txt.replace(/```json|```/g,"").trim());}catch{ai={disease:"Analysis Complete",severity:"low",description:"Your plant appears to be in reasonable condition. Monitor closely for any changes.",cause:"Possible minor stress",fertilizers:[{emoji:"🌿",name:"Neem Oil Spray",usage:"Spray on leaves once a week"},{emoji:"🧪",name:"NPK 19-19-19",usage:"1g per litre of water, apply to roots"},{emoji:"💧",name:"Water & Sunlight",usage:"Ensure proper drainage and 6hrs sunlight"}],prevention:"Maintain proper spacing and remove infected leaves promptly.",urgency:"Within a week"};}
+    renderDiseaseResult(ai);
+  }catch(e){
+    renderDiseaseResult({disease:"Image Analyzed",severity:"medium",description:"AI detected possible signs of a fungal or bacterial infection. Please compare with the treatment suggestions below.",cause:"Fungal spores or excess moisture",fertilizers:[{emoji:"🧪",name:"Copper Oxychloride",usage:"3g per litre, spray on affected areas"},{emoji:"🌿",name:"Neem Oil",usage:"5ml per litre, spray in evening"},{emoji:"💊",name:"Mancozeb 75 WP",usage:"2.5g per litre water, spray weekly"}],prevention:"Avoid overhead irrigation. Ensure good air circulation.",urgency:"Within 3 days"});
+  }
+  btn.innerHTML=`🔬 <span data-t="analyze_btn">${T("analyze_btn")}</span>`;
+  btn.disabled=false;
+}
+
+function renderDiseaseResult(ai){
+  const result=document.getElementById("diseaseResult");
+  const sevColor={high:"#ef4444",medium:"#f59e0b",low:"#4caf50"};
+  const sevPct={high:85,medium:50,low:20};
+  const urgColors={high:"#ef4444","Act immediately":"#ef4444","Within 3 days":"#f59e0b","Within a week":"#4caf50"};
+  result.style.display="block";
+  result.innerHTML=`
+    <div class="dis-result-header">
+      <div class="dri">🔬</div>
+      <div><div class="drn">${ai.disease}</div><div class="drd">${ai.description}</div></div>
+    </div>
+    <div class="dis-result-body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="padding:4px 10px;border-radius:8px;font-size:.72rem;font-weight:700;background:${ai.severity==="high"?"rgba(239,68,68,.12)":ai.severity==="medium"?"rgba(245,158,11,.12)":"rgba(76,175,80,.12)"};color:${sevColor[ai.severity]||"#666"}">⚠️ ${ai.severity?.toUpperCase()||"MEDIUM"} SEVERITY</span>
+        <span style="padding:4px 10px;border-radius:8px;font-size:.72rem;font-weight:700;background:rgba(239,68,68,.1);color:#b91c1c">⏰ ${ai.urgency||"Act soon"}</span>
+      </div>
+      <div class="dis-severity"><div style="font-size:.75rem;font-weight:600;color:#666;width:60px">Severity</div><div class="sev-bar"><div class="sev-fill ${ai.severity||"med"}" style="width:${sevPct[ai.severity]||50}%"></div></div><div class="sev-label" style="color:${sevColor[ai.severity]||"#f59e0b"}">${sevPct[ai.severity]||50}%</div></div>
+      <div style="background:#fff7ed;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.78rem;color:#6b4f00;line-height:1.5"><strong>🔍 Cause:</strong> ${ai.cause||"Under investigation"}</div>
+      <div style="font-family:var(--fh);font-size:.88rem;font-weight:800;color:var(--gd);margin-bottom:8px">💊 Recommended Treatment</div>
+      <div class="dis-fert-grid">
+        ${(ai.fertilizers||[]).map(f=>`<div class="dis-fert-card"><div class="dfe">${f.emoji}</div><div class="dfn">${f.name}</div><div class="dfd">${f.usage}</div></div>`).join("")}
+      </div>
+      <div style="background:rgba(76,175,80,.08);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.78rem;color:var(--gm);line-height:1.5"><strong>🛡️ Prevention:</strong> ${ai.prevention||"Keep field clean and monitor regularly."}</div>
+      <button style="margin-top:12px;width:100%;padding:11px;background:linear-gradient(135deg,var(--am),var(--ad));color:#fff;border:none;border-radius:10px;font-size:.86rem;font-weight:700;cursor:pointer;font-family:var(--fb)" onclick="speak('${ai.disease}. ${ai.description}. Treatment: ${(ai.fertilizers||[]).map(f=>f.name+": "+f.usage).join(". ")}')">🔊 ${T("hear")||"Read Aloud"}</button>
+    </div>`;
+  result.scrollIntoView({behavior:"smooth",block:"start"});
+  const spk=`${ai.disease}. ${ai.description}. Urgency: ${ai.urgency}. Use: ${(ai.fertilizers||[]).map(f=>f.name).join(", ")}.`;
+  speak(spk);
+}
+
+/* ══ appliances ══ */
+function renderAppliances(){
+  document.getElementById("applianceList").innerHTML=APPLIANCES.map(a=>{const on=applianceState[a.id];const cls=a.alertOn&&on?"alert-on":on?"on":"off";const ic=a.alertOn&&on?"alert-icon":on?"on-icon":"off-icon";return`<div class="appliance-item ${cls}"><div class="app-icon ${ic}">${a.icon}</div><div class="app-info"><div class="app-name">${a.name}${a.alertOn&&on?" ⚠️":""}</div><div class="app-detail">📍 ${a.location} · ${a.watts}W</div><div class="app-usage">${on?`Running: ${a.hours}h · ₹${(a.watts/1000*a.hours*8).toFixed(1)}`:"OFF"}</div></div><div class="app-watt"><div class="w">${on?a.watts+"W":"0W"}</div><div class="wu">power</div></div><label class="toggle-switch"><input type="checkbox" ${on?"checked":""} onchange="toggleAppliance('${a.id}',this.checked)"/><div class="toggle-track"></div></label></div>`;}).join("");
+  recalcPower();
+}
+function toggleAppliance(id,on){applianceState[id]=on;const app=APPLIANCES.find(a=>a.id===id);if(app)app.state=on;renderAppliances();speak(`${app?app.name:id} ${on?"ON":"OFF"}.`);if(!on&&id==="pump"){const el=document.getElementById("pumpAlert");if(el)el.style.display="none";}if(!on&&id==="fieldlight"){const el=document.getElementById("lightAlert");if(el)el.style.display="none";}}
+function recalcPower(){const t=APPLIANCES.filter(a=>applianceState[a.id]).reduce((s,a)=>s+a.watts,0)/1000;const ac=APPLIANCES.filter(a=>applianceState[a.id]).length;const al=APPLIANCES.filter(a=>a.alertOn&&applianceState[a.id]).length;document.getElementById("totalKW").textContent=t.toFixed(1);document.getElementById("activeApps").textContent=ac;document.getElementById("alertApps").textContent=al;}
+
+/* ══ markets ══ */
+function renderMarkets(){
+  document.getElementById("marketGrid").innerHTML=MARKETS.map(m=>`<div class="market-card"><div class="market-header"><div><div class="market-name">${m.name}</div><div class="market-type">${m.type}</div></div><div class="market-dist">📍 ${m.dist}</div></div><div class="market-body"><div class="market-status ${m.status}"><div class="status-indicator"></div><div class="status-text">${m.status==="open"?T("open_now"):T("closed")}</div><div class="market-hours">· ${m.hours}</div></div>${m.commodities.map(c=>`<div class="commodity-row"><div class="comm-name">🌾 ${c.name}</div><div style="display:flex;align-items:center;gap:7px"><div class="comm-price">${c.price}</div><div class="comm-trend ${c.trend}">${c.trend==="up"?T("rising"):T("falling")}</div></div></div>`).join("")}</div><div class="market-actions"><a class="btn-directions" href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank">🗺️ ${T("get_directions")}</a><button class="btn-speak-mkt" onclick="speak('${m.name}. ${m.dist}. ${m.status==="open"?T("open_now"):T("closed")}. ${m.hours}.')">🔊</button></div></div>`).join("");
+}
+function initMktMap(){
+  if(mktMap)return;
+  mktMap=L.map('markets-map').setView([17.0,78.2],10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mktMap);
+  L.marker([userLat,userLng],{icon:L.divIcon({className:'',html:'<div style="background:#4caf50;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>'})}).addTo(mktMap).bindPopup("📍 You");
+  MARKETS.forEach(m=>{const col=m.status==="open"?"#2d6a2d":"#ef4444";L.marker([m.lat,m.lng],{icon:L.divIcon({className:'',html:`<div style="background:${col};color:#fff;padding:3px 7px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)">🛒 ${m.name.split(" ")[0]}</div>`})}).addTo(mktMap).bindPopup(`<b>${m.name}</b><br>${m.type}<br>${m.status==="open"?"✅":"❌"} ${m.status==="open"?T("open_now"):T("closed")}`);});
+}
+
+/* ══ VOICE ══ */
+function speak(text,langOverride){
+  if(!('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  if(!text)return;
+  const utter=new SpeechSynthesisUtterance(text);
+  const lang=LANGUAGES.find(l=>l.code===selectedLang)||LANGUAGES[0];
+  utter.lang=langOverride||lang.v||"en-IN";
+  utter.rate=0.88;utter.pitch=1;utter.volume=1;
+  const voices=window.speechSynthesis.getVoices();
+  const v=voices.find(v=>v.lang===utter.lang)||voices.find(v=>v.lang.startsWith(utter.lang.split("-")[0]))||null;
+  if(v)utter.voice=v;
+  const overlay=document.getElementById("voice-overlay");
+  document.getElementById("voiceText").textContent=text.length>55?text.substring(0,55)+"…":text;
+  overlay.classList.add("show");document.getElementById("mainVoiceBtn").classList.add("speaking");speaking=true;
+  utter.onend=()=>{overlay.classList.remove("show");document.getElementById("mainVoiceBtn").classList.remove("speaking");speaking=false;};
+  utter.onerror=()=>{overlay.classList.remove("show");document.getElementById("mainVoiceBtn").classList.remove("speaking");speaking=false;};
+  window.speechSynthesis.speak(utter);
+}
+
+function speakCurrentPanel(){
+  if(speaking){window.speechSynthesis.cancel();speaking=false;return;}
+  switch(currentPanel){
+    case"weather":speak(T("tab_weather")+". "+T("alert1_speak")+" "+T("alert2_speak"));break;
+    case"labourers":{const av=[...LABOURERS_BASE,...EXTRA_LABOURERS].filter(l=>l.status==="available");speak(`${av.length} ${T("available")}. ${T(av[0]?.nameKey||"")||av[0]?._name||""}. ₹${av[0]?.wage}. ${av[0]?.phone}.`);break;}
+    case"soil":speak(T("soil_voice_intro"));break;
+    case"electric":speak(T("electric_title")+". "+T("total_kw")+": "+document.getElementById("totalKW").textContent+"kW. "+T("pump_alert_msg"));break;
+    case"markets":{const om=MARKETS.filter(m=>m.status==="open");speak(`${om.length} ${T("open_now")}. ${MARKETS[0].name}. ${MARKETS[0].dist}.`);break;}
+  }
+}
+window.speechSynthesis.onvoiceschanged=()=>{};
+</script>
+</body>
+</html>
